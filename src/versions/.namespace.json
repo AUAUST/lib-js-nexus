@@ -1,0 +1,4 @@
+{
+  "purpose": "Read what was written for one version of a contract from another, or state why it cannot be: the part every entry shares, never one of its own.",
+  "layers": ["forms", "contributions"]
+}

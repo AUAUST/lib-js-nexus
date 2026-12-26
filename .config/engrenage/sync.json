@@ -2,6 +2,12 @@
   "package.json#imports": [
     "#package.json",
     "#tests/*",
-    "#tooling/*"
+    "#tooling/*",
+    "#versions/*",
+    "#versions/contributions",
+    "#versions/contributions/constants",
+    "#versions/contributions/types",
+    "#versions/forms",
+    "#versions/forms/types"
   ]
 }

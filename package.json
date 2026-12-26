@@ -32,7 +32,13 @@
   "imports": {
     "#package.json": "./package.json",
     "#tests/*": "./tests/*",
-    "#tooling/*": "./tooling/*"
+    "#tooling/*": "./tooling/*",
+    "#versions/*": "./src/versions/*",
+    "#versions/contributions": "./src/versions/contributions/index.ts",
+    "#versions/contributions/constants": "./src/versions/contributions/constants.ts",
+    "#versions/contributions/types": "./src/versions/contributions/types/index.ts",
+    "#versions/forms": "./src/versions/forms/index.ts",
+    "#versions/forms/types": "./src/versions/forms/types/index.ts"
   },
   "exports": {
     ".": "./dist/index.mjs"
@@ -46,6 +52,7 @@
   "devDependencies": {
     "@auaust/engrenage": "^0.35.0",
     "@auaust/metalbrain": "^0.3.0",
+    "@auaust/toolkit": "^0.11.0",
     "@changesets/cli": "^3.0.0",
     "@types/node": "^24.0.0",
     "@vitest/coverage-istanbul": "^5.0.0",
