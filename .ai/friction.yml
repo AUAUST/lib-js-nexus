@@ -24,3 +24,8 @@ entries:
     tried: environments.src.roles, enabling a role preset
     stopped: unknown key; the top-level src takes roles, found by moving it
     created: 2026-12-26T23:21:26Z
+  - id: FR-6acc51
+    subject: parallel shell calls sharing a working directory
+    tried: relative cd in several parallel Bash calls
+    stopped: the first cd moved the others, failing their paths; reran from the root
+    created: 2026-12-26T23:23:53Z
