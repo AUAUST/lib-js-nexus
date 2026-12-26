@@ -16,6 +16,7 @@ Skills and checks name issue types, fields, options and close reasons by their m
 | `nexus` | `AUAUST/lib-js-nexus` |
 | `engrenage` | `AUAUST/lib-js-engrenage` |
 | `metalbrain` | `AUAUST/lib-js-metalbrain` |
+| `extendo` | `AUAUST/lib-js-extendo` |
 
 ## Labels
 
@@ -116,6 +117,10 @@ Labels are each repository's own: pick them by their description.
 | 🚀 — Improvement | Enhancement, feature request or suggestion. |
 | 🧠 — Documentation | Improvements or additions to the documentation or wiki. |
 | 🧪 — Tests | Related to test suites, code security and quality. |
+
+### `extendo`
+
+Not in the snapshot: run `metalbrain github fetch`.
 
 ## Types: AUAUST
 

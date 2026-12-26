@@ -36,6 +36,10 @@ export default defineConfig({
         repository: "AUAUST/lib-js-metalbrain",
         visibility: "public",
       },
+      extendo: {
+        repository: "AUAUST/lib-js-extendo",
+        visibility: "public",
+      },
     },
   },
   agents: {
