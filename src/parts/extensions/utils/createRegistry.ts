@@ -7,6 +7,7 @@ import type { Registry } from "#parts/extensions/apis";
 import type {
   DeclarationOf,
   ExtensionShape,
+  Finding,
   KindOf,
   OwnedDeclaration,
   OwnedKinds,
@@ -16,10 +17,12 @@ export function createRegistry<Extension extends ExtensionShape, Scope>(
   {
     extensions,
     kinds,
+    findings,
     ...slots
   }: {
     extensions: readonly Extension[];
     kinds: OwnedKinds<Extension>;
+    findings: readonly Finding[];
   } & Parameters<typeof createSlotReads<Extension, Scope>>[0],
   options: Parameters<typeof createActivation<Extension, Scope>>[1],
 ): Registry<Extension, Scope> {
@@ -61,6 +64,7 @@ export function createRegistry<Extension extends ExtensionShape, Scope>(
 
   return freeze({
     extensions: freeze([...extensions]),
+    findings: freeze([...findings]),
     owner,
     get,
     list,

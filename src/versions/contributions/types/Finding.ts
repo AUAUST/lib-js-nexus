@@ -13,6 +13,10 @@ export interface Finding {
   readonly kind: FindingKind;
   readonly severity: (typeof findingSeverities)[FindingKind];
   readonly place: string;
+  /**
+   * The name its contributor goes by, its package's own or one of several there.
+   */
+  readonly source: string;
   readonly contributor: Package;
   readonly owner: Package;
   /**

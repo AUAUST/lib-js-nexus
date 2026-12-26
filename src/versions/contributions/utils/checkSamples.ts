@@ -1,17 +1,85 @@
+import { isPlainObject } from "@auaust/toolkit/object";
+
 import { openContribution } from "#versions/contributions/utils/openContribution.ts";
 import { readContribution } from "#versions/contributions/utils/readContribution.ts";
 import { resolveAcceptedRange } from "#versions/contributions/utils/resolveAcceptedRange.ts";
 import type { Contract, Contribution } from "#versions/contributions/types";
 
+const plantedField = "plantedByCheckSamples";
+
+function hidesUnknownFields(
+  contract: Contract<unknown>,
+  {
+    version,
+    entries,
+  }: { readonly version: string; readonly entries: readonly unknown[] },
+): boolean {
+  const planted = entries
+    .filter((entry) => {
+      return isPlainObject(entry);
+    })
+    .map((entry) => {
+      return { ...entry, [plantedField]: true };
+    });
+
+  const { findings } = readContribution(
+    contract,
+    { name: contract.owner.name },
+    { version, entries: planted },
+  );
+
+  return (
+    planted.length > 0 &&
+    !findings.some(({ kind, reason }) => {
+      return kind === "unknown" && reason.includes(plantedField);
+    })
+  );
+}
+
+function checkSample(
+  contract: Contract<unknown>,
+  sample: Contribution<unknown>,
+): readonly string[] {
+  const failed = readContribution(
+    contract,
+    { name: contract.owner.name },
+    sample,
+  ).findings.filter(({ kind }) => {
+    return kind !== "upgraded" && kind !== "stopped";
+  });
+
+  if (failed.length > 0) {
+    return failed.map(({ written, reason }) => {
+      return `\`${contract.place}\` at version ${contract.version} no longer reads its sample of version ${written} whole: ${reason}`;
+    });
+  }
+
+  const { written, content } = openContribution(sample);
+
+  if (
+    content === undefined ||
+    !hidesUnknownFields(contract, {
+      version: written,
+      entries: content.entries,
+    })
+  ) {
+    return [];
+  }
+
+  return [
+    `\`${contract.place}\` at version ${contract.version} does not name a field unknown to its version ${written}: the form must read the entry and leave that field out`,
+  ];
+}
+
 /**
- * Checks that a place reads each version it accepts, for its owner's tests. An
- * upgrade stopping for a fact it lacks passes.
+ * Checks that a place reads each version it accepts and names what it does not
+ * know, for its owner's tests. An upgrade stopping for a fact it lacks passes.
  *
  * @param contract - The place its owner declares.
  * @param samples - Contributions as packages wrote them, one or more per breaking
  * version accepted, never edited once published.
  * @returns What fails, one sentence each; none when every sample reads whole.
- * @throws {TypeError} When the contract's own version is malformed, or lower
+ * @throws {ContractError} When the contract's own version is malformed, or lower
  * than its former forms make it.
  */
 export function checkSamples(
@@ -37,13 +105,7 @@ export function checkSamples(
   }
 
   const failures = samples.flatMap((sample) => {
-    return readContribution(contract, contract.owner, sample)
-      .findings.filter(({ kind }) => {
-        return kind !== "upgraded" && kind !== "stopped";
-      })
-      .map(({ written, reason }) => {
-        return `\`${contract.place}\` at version ${contract.version} no longer reads its sample of version ${written} whole: ${reason}`;
-      });
+    return checkSample(contract, sample);
   });
 
   return [...missing, ...failures];

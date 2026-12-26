@@ -29,3 +29,8 @@ entries:
     tried: relative cd in several parallel Bash calls
     stopped: the first cd moved the others, failing their paths; reran from the root
     created: 2026-12-26T23:23:53Z
+  - id: FR-5426f8
+    subject: gh issue view refused by hook
+    tried: gh issue view in a compound command
+    stopped: the whole command refused; read with metalbrain planning issue read
+    created: 2026-12-26T23:32:23Z

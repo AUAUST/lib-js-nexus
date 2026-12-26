@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { flatMap, map } from "@auaust/toolkit/array";
-import { entries, mapValues } from "@auaust/toolkit/object";
+import { entries } from "@auaust/toolkit/object";
 
 import { collectExtensions } from "#parts/extensions/utils/collectExtensions.ts";
 import type {
@@ -66,14 +66,18 @@ function choose(
 function taken(
   choices: Readonly<Record<string, ExtensionChoice>>,
 ): readonly string[] {
-  return flatMap(choose(choices).extensions, ({ name, contributes }) => {
-    const slots = mapValues(contributes ?? {}, (contributed = [], slot) => {
-      return map(contributed, (entry) => {
+  const registry = choose(choices);
+
+  return flatMap(registry.extensions, ({ name }) => {
+    return flatMap(["packs", "texts", "scripts"], (slot) => {
+      const contributed = registry.registered(slot).filter(({ extension }) => {
+        return extension.name === name;
+      });
+
+      return map(contributed, ({ entry }) => {
         return [name, slot, entry.kind, entry.name].filter(Boolean).join(" ");
       });
     });
-
-    return Object.values(slots).flat();
   });
 }
 

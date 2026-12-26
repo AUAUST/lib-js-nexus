@@ -14,6 +14,10 @@ interface TestExtension extends ExtensionShape<
 
 const host: TestExtension = {
   name: "host",
+  package: {
+    name: "@host/tool",
+    version: "5.2.0",
+  },
   owns: {
     slots: {
       skills: {
@@ -35,6 +39,7 @@ const host: TestExtension = {
 
 function install(modules: Readonly<Record<string, unknown>>): InstalledPackage {
   return {
+    version: "1.4.0",
     root: "file:///project/node_modules/library/",
     locate(path) {
       const found = path in modules
@@ -107,9 +112,8 @@ describe("loadListedPackage", () => {
     ).rejects.toThrow(
       [
         'Invalid package "library", to fix there or remove from `extensions`:',
-        '"skills" of its ./agents export holds the entry "guide" whose "run" is not plain data',
-        '"skills" of its ./agents export holds an entry 1 that is no object',
-        '"rules" of its ./agents export must be a list',
+        '"skills" of its ./agents export holds "0.run", which is not plain data',
+        '"rules" of its ./agents export must be a list, or an object stating a version and `entries`',
         '"trusted" of its ./agents export must be a boolean',
       ].join("\n"),
     );

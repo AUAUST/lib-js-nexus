@@ -1,7 +1,7 @@
 import type { EntryShape, ExtensionShape } from "#parts/extensions/types";
 
 /**
- * The entries an extension contributes, by slot.
+ * The entries an extension contributes, by slot, once read to their current form.
  */
 export function readContributed({
   contributes = {},

@@ -1,17 +1,27 @@
 import { flatMap, map } from "@auaust/toolkit/array";
+import { uniqueBy } from "@auaust/toolkit/iterable";
 
 import {
   chooseContributions,
   chooseLoadedNames,
+  refuseChoices,
+  refusesSlot,
 } from "#parts/extensions/choices";
+import { ExtensionsError } from "#parts/extensions/errors/ExtensionsError.ts";
 import { checkSlot } from "#parts/extensions/utils/checkSlot.ts";
 import { createRegistry } from "#parts/extensions/utils/createRegistry.ts";
 import { gatherContributions } from "#parts/extensions/utils/gatherContributions.ts";
 import { indexDeclarations } from "#parts/extensions/utils/indexDeclarations.ts";
+import { observeExtension } from "#parts/extensions/utils/observeExtension.ts";
 import { orderListSlot } from "#parts/extensions/utils/orderListSlot.ts";
+import { readContributions } from "#parts/extensions/utils/readContributions.ts";
 import { readSlots } from "#parts/extensions/utils/readSlots.ts";
 import type { Registry } from "#parts/extensions/apis";
-import type { ExtensionShape, StatedChoice } from "#parts/extensions/types";
+import type {
+  ExtensionShape,
+  Finding,
+  StatedChoice,
+} from "#parts/extensions/types";
 
 function findRepeatedNames(
   extensions: readonly ExtensionShape[],
@@ -29,8 +39,9 @@ function findRepeatedNames(
  * Collects the extensions a project registers, in that order, loading no hook or
  * module and evaluating no activation.
  *
- * @throws {Error} A choice names what no extension offers, or the extensions
- * break a rule of ownership, requirement or slot; each finding is listed.
+ * @throws {Error} A choice names what no extension offers.
+ * @throws {ExtensionsError} The extensions break a rule of ownership, requirement
+ * or slot, or a contribution cannot be read; each finding is listed.
  */
 export function collectExtensions<
   Extension extends ExtensionShape,
@@ -63,12 +74,41 @@ export function collectExtensions<
     matches?(read: string, produced: string): boolean;
   },
 ): Registry<Extension, Scope> {
-  const { extensions, leftOut, unchecked } = chooseContributions(listed, {
+  const {
+    slots,
+    findings: declaration,
+  } = readSlots(indexDeclarations(listed).kinds);
+
+  function leavesOut({ name }: Extension, slot: string): boolean {
+    return refusesSlot(
+      [choices.get(name)?.choice, choices.get("*")?.choice],
+      slot,
+    );
+  }
+
+  const {
+    extensions: current,
+    reported,
+    findings: reading,
+  } = readContributions(listed, slots, { leavesOut });
+
+  const refusals = reported.filter(({ severity }) => severity === "refusal");
+
+  const {
+    extensions,
+    leftOut,
+    unchecked,
+    findings: misnamed,
+  } = chooseContributions(current, {
     choices,
+    refusedSlots: new Set(map(refusals, ({ place }) => place)),
   });
 
+  if (refusals.length === 0) {
+    refuseChoices(misnamed);
+  }
+
   const { kinds, findings: ownership } = indexDeclarations(extensions);
-  const { slots, findings: declaration } = readSlots(kinds);
 
   const {
     gathered,
@@ -100,12 +140,17 @@ export function collectExtensions<
     ...findRepeatedNames(extensions),
     ...ownership,
     ...declaration,
-    ...contribution,
+    ...new Set([...reading, ...contribution]),
+    ...misnamed,
+    ...map(refusals, ({ message }) => message),
     ...flatMap(ordered, (slot) => slot.findings),
   ];
 
   if (findings.length > 0) {
-    throw new Error(`Invalid extensions:\n${findings.join("\n")}`);
+    throw new ExtensionsError(
+      `Invalid extensions:\n${findings.join("\n")}`,
+      refusals,
+    );
   }
 
   const orders = new Map(
@@ -114,9 +159,19 @@ export function collectExtensions<
     }),
   );
 
+  const kept: readonly Finding[] = [
+    ...flatMap(listed, (extension) => {
+      return observeExtension(extension, {
+        ignoresUnread: leavesOut(extension, "*"),
+      });
+    }),
+    ...reported,
+  ];
+
   return createRegistry(
     {
       extensions,
+      findings: [...uniqueBy(kept, ({ key }) => key)],
       kinds,
       slots: orders,
       leftOut,

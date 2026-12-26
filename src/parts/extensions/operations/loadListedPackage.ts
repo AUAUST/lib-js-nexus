@@ -56,6 +56,7 @@ export async function loadListedPackage(
 
   return {
     name,
+    package: { name, version: found.version },
     root: found.root,
     ...(await loadPackageContributions(name, {
       extensions,

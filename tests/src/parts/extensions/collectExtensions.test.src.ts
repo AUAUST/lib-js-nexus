@@ -128,7 +128,7 @@ describe("collectExtensions", () => {
         },
       ]);
     }).toThrow(
-      /^Invalid extensions:\n"target" from owner in slot "targets": .+ at load$/u,
+      /^Invalid extensions:\nowner contributes to `targets` of owner, .+ entry 1 is refused, `load`: .+ Update owner\.$/u,
     );
   });
 
@@ -158,7 +158,7 @@ describe("collectExtensions", () => {
         },
       ]);
     }).toThrow(
-      'Invalid extensions:\nSlot "targets" of owner validates entries asynchronously, which collection cannot',
+      'Invalid extensions:\nSlot "targets" of owner cannot be read: a schema of its entries validates asynchronously, where only a synchronous one can serve',
     );
   });
 

@@ -12,3 +12,16 @@ entries:
     leads:
       - Engrenage backlog BL-f9a67b and BL-3a05b3 hold the need there (2026-12-27)
     created: 2026-12-26T23:06:21Z
+  - id: BL-be859c
+    title: Applications cannot use nexus's version forms on their own stored records
+    sites:
+      - src/versions/forms
+    why: Saved drafts and documents outlive the code that wrote them, as configs do; the engine fits, but is internal, and nexus's Compass covers tools alone
+    want: A published entry reading a record by its stated version, or by recognition without one, keeping a pinned read, a version stamp and typed forms
+    done: The user settles whether the Compass covers stored records; if not, close it
+    facts:
+      - "`versions/forms` bundles for browsers without imports: 1,117 bytes minified, 582 gzipped, running without Node globals (rolldown build of 2e454e7, 2026-12-27)"
+    leads:
+      - An AUAUST storefront holds its own valibot chain, whose unversioned records read as version 1, forcing idempotent upgrades (its code, 2026-12-27)
+      - Loose former schemas report no unknown field, so recognition cannot tell two sharing one apart (`recognise`, read at 2e454e7)
+    created: 2026-12-26T23:32:44Z

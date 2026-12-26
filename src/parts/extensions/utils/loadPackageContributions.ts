@@ -6,7 +6,7 @@ import {
   isString,
 } from "@auaust/toolkit";
 import { flatMap } from "@auaust/toolkit/array";
-import { entries } from "@auaust/toolkit/object";
+import { entries, keys } from "@auaust/toolkit/object";
 
 import { listSlotDeclarations } from "#parts/extensions/utils/listSlotDeclarations.ts";
 import type {
@@ -16,6 +16,7 @@ import type {
   ModuleEntry,
   PackageSource,
 } from "#parts/extensions/types";
+import type { Contribution } from "#versions/contributions";
 
 function findNonData(value: unknown, path = ""): string | undefined {
   if (value == null || isString(value) || isBoolean(value) || isNumber(value)) {
@@ -35,38 +36,27 @@ function findNonData(value: unknown, path = ""): string | undefined {
   }
 }
 
-function readEntries(
-  listed: unknown,
+function readPayload(
+  stated: unknown,
   label: string,
   findings: string[],
-): readonly EntryShape[] {
-  if (!isArray(listed)) {
-    findings.push(`${label} must be a list`);
+): Contribution<EntryShape> {
+  if (!isArray(stated) && !isPlainObject(stated)) {
+    findings.push(
+      `${label} must be a list, or an object stating a version and \`entries\``,
+    );
 
     return [];
   }
 
-  return listed.flatMap((entry: unknown, index) => {
-    if (!isPlainObject(entry)) {
-      findings.push(`${label} holds an entry ${index} that is no object`);
+  const invalid = findNonData(stated);
 
-      return [];
-    }
+  if (invalid !== undefined) {
+    findings.push(`${label} holds "${invalid}", which is not plain data`);
+  }
 
-    const name = isString(entry.name) ? `"${entry.name}"` : String(index);
-
-    const invalid = findNonData(entry);
-
-    if (invalid !== undefined) {
-      findings.push(
-        `${label} holds the entry ${name} whose "${invalid}" is not plain data`,
-      );
-
-      return [];
-    }
-
-    return [entry];
-  });
+  // @debt a payload is only known to be plain data until its slot reads it, so its type is asserted
+  return stated as Contribution<EntryShape>;
 }
 
 function readKeyed(
@@ -74,7 +64,7 @@ function readKeyed(
   path: string,
   keyed: readonly { readonly slot: string; readonly key: string }[],
   findings: string[],
-): Readonly<Record<string, readonly EntryShape[]>> {
+): Readonly<Record<string, Contribution<EntryShape>>> {
   const read = keyed.filter(({ key }) => payload[key] !== undefined);
 
   if (read.length === 0) {
@@ -87,7 +77,7 @@ function readKeyed(
     read.map(({ slot, key }) => {
       const label = `"${key}" of its ./${path} export`;
 
-      return [slot, readEntries(payload[key], label, findings)];
+      return [slot, readPayload(payload[key], label, findings)];
     }),
   );
 }
@@ -113,10 +103,25 @@ function readFlags(
   });
 }
 
+function listUnread(
+  payload: Readonly<Record<string, unknown>>,
+  path: string,
+  opening: readonly PackageSource[],
+): readonly string[] {
+  const known = new Set(
+    flatMap(opening, ({ key, flags = [] }) => {
+      return [key, ...flags];
+    }),
+  );
+
+  return keys(payload)
+    .filter((key) => !known.has(key))
+    .map((key) => `"${key}" in its ./${path} export`);
+}
+
 /**
- * The entries a listed package states for the slots `extensions` open to
- * packages, by slot, and the flags it states as `true`; the slot validates its
- * entries once collected.
+ * What a listed package states for the slots `extensions` open to packages, its
+ * flags stated as `true`, and the keys nothing reads.
  *
  * @throws {Error} The package offers no path a slot opens, or a payload there is
  * malformed, holds more than plain data or lists nothing a slot reads.
@@ -134,7 +139,7 @@ export async function loadPackageContributions(
      */
     locate(path: string): Promise<ModuleEntry | undefined>;
   },
-): Promise<Pick<ListedPackage, "contributes" | "flags">> {
+): Promise<Pick<ListedPackage, "contributes" | "flags" | "unread">> {
   const opened = flatMap(
     listSlotDeclarations(extensions),
     ([slot, declaration]) => {
@@ -146,7 +151,8 @@ export async function loadPackageContributions(
 
   const sources = Map.groupBy(opened, ({ path }) => path);
 
-  const contributes: Record<string, readonly EntryShape[]> = {};
+  const contributes: Record<string, Contribution<EntryShape>> = {};
+  const unread: string[] = [];
   const flags = new Set<string>();
   const findings: string[] = [];
 
@@ -185,6 +191,8 @@ export async function loadPackageContributions(
 
     Object.assign(contributes, readKeyed(payload, path, keyed, findings));
 
+    unread.push(...listUnread(payload, path, opening));
+
     for (const flag of readFlags(payload, path, opening, findings)) {
       flags.add(flag);
     }
@@ -204,5 +212,9 @@ export async function loadPackageContributions(
     );
   }
 
-  return { contributes, flags: [...flags] };
+  return {
+    contributes,
+    flags: [...flags],
+    unread,
+  };
 }

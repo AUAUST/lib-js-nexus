@@ -6,7 +6,11 @@ import { readContribution } from "#versions/contributions";
 
 const skillContract = createSkillContract();
 
-const contributor = { name: "@guest/skills", version: "1.4.0" };
+const contributor = {
+  name: "@guest/skills",
+  package: { name: "@guest/skills", version: "1.4.0" },
+};
+
 const planning = { title: "planning", visibility: "public" };
 
 function read(contribution: unknown) {
@@ -251,7 +255,7 @@ describe("readContribution", () => {
       },
       {
         name: "@guest/skills",
-        version: "1.5.0",
+        package: { name: "@guest/skills", version: "1.5.0" },
       },
       contribution,
     );

@@ -3,6 +3,7 @@
 export type * from "#versions/contributions/types/Contract.ts";
 export type * from "#versions/contributions/types/Contribution.ts";
 export type * from "#versions/contributions/types/ContributionReading.ts";
+export type * from "#versions/contributions/types/Contributor.ts";
 export type * from "#versions/contributions/types/Finding.ts";
 export type * from "#versions/contributions/types/FindingKind.ts";
 export type * from "#versions/contributions/types/Observation.ts";

@@ -1,9 +1,9 @@
-import type { StandardSchemaV1 } from "@standard-schema/spec";
-
 import type { EdgeDeclaration } from "#parts/extensions/types/EdgeDeclaration.ts";
 import type { PackageSource } from "#parts/extensions/types/PackageSource.ts";
+import type { VersionedDeclaration } from "#parts/extensions/types/VersionedDeclaration.ts";
+import type { FormSource } from "#versions/forms";
 
-export interface ListSlotDeclaration<Entry> {
+export interface ListSlotDeclaration<Entry> extends VersionedDeclaration {
   readonly kind?: "list";
   readonly stages?: readonly string[];
   readonly edges?: boolean | EdgeDeclaration;
@@ -24,5 +24,8 @@ export interface ListSlotDeclaration<Entry> {
    * only extensions contribute without it.
    */
   readonly packages?: PackageSource;
-  readonly entry?: StandardSchemaV1<unknown, Entry>;
+  /**
+   * The entries' current form.
+   */
+  readonly entry?: FormSource<Entry>;
 }

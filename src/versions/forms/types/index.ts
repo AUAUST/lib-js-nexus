@@ -4,6 +4,7 @@ export type * from "#versions/forms/types/FieldPath.ts";
 export type * from "#versions/forms/types/Form.ts";
 export type * from "#versions/forms/types/FormerForm.ts";
 export type * from "#versions/forms/types/Forms.ts";
+export type * from "#versions/forms/types/FormSource.ts";
 export type * from "#versions/forms/types/Issue.ts";
 export type * from "#versions/forms/types/MissingFact.ts";
 export type * from "#versions/forms/types/Outcome.ts";

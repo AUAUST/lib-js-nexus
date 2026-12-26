@@ -2,6 +2,7 @@ import type {
   DeclarationOf,
   EntryOf,
   ExtensionShape,
+  Finding,
   KindOf,
   OfferedNames,
   OwnedDeclaration,
@@ -16,9 +17,15 @@ import type {
  */
 export interface Registry<Extension extends ExtensionShape, Scope = unknown> {
   /**
-   * Every collected extension in registration order, active or not.
+   * Every collected extension in registration order, active or not, contributing
+   * to each slot the list of entries the project takes, in their current form.
    */
   readonly extensions: readonly Extension[];
+  /**
+   * What the user may have to act on in this load, each warning and notice once,
+   * by key, in registration order: nexus prints none.
+   */
+  readonly findings: readonly Finding[];
   /**
    * The extension owning `key` in `kind`, or `undefined` when no extension
    * declares it. Ignores activation.
@@ -50,7 +57,7 @@ export interface Registry<Extension extends ExtensionShape, Scope = unknown> {
   ): readonly RegisteredEntry<Extension, EntryOf<Extension, Slot>>[];
   /**
    * The contributions to `slot` the project's choices leave out, in registration
-   * order, active or not, unvalidated.
+   * order, active or not; one no form reads is absent.
    *
    * @throws When `slot` is unknown.
    */

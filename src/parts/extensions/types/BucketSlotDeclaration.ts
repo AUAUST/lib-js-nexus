@@ -1,6 +1,10 @@
-import type { StandardSchemaV1 } from "@standard-schema/spec";
+import type { VersionedDeclaration } from "#parts/extensions/types/VersionedDeclaration.ts";
+import type { FormSource } from "#versions/forms";
 
-export interface BucketSlotDeclaration<Entry> {
+export interface BucketSlotDeclaration<Entry> extends VersionedDeclaration {
   readonly kind: "bucket";
-  readonly entry?: StandardSchemaV1<unknown, Entry>;
+  /**
+   * The entries' current form.
+   */
+  readonly entry?: FormSource<Entry>;
 }

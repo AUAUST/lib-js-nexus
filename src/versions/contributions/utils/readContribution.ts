@@ -8,8 +8,8 @@ import { readFrom } from "#versions/forms";
 import type {
   Contract,
   ContributionReading,
+  Contributor,
   Observation,
-  Package,
 } from "#versions/contributions/types";
 
 function observeMissingEssentials(
@@ -52,14 +52,14 @@ function observeMissingEssentials(
  * it was written for.
  *
  * @param contract - The place, as its installed owner declares it.
- * @param contributor - The package contributing.
+ * @param contributor - Who contributes it.
  * @param contribution - What it contributes, as published.
- * @throws {TypeError} When the contract's own version is malformed, or lower
+ * @throws {ContractError} When the contract's own version is malformed, or lower
  * than its former forms make it.
  */
 export function readContribution<Entry>(
   contract: Contract<Entry>,
-  contributor: Package,
+  contributor: Contributor,
   contribution: unknown,
 ): ContributionReading<Entry> {
   const { oldest, current } = resolveAcceptedRange(contract);

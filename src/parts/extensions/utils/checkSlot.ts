@@ -1,8 +1,8 @@
-import type { StandardSchemaV1 } from "@standard-schema/spec";
-
-import { isMethod, isObject, isPromise } from "@auaust/toolkit";
+import { isMethod } from "@auaust/toolkit";
 import { assemble } from "@auaust/toolkit/array";
 
+import { describeContractError } from "#parts/extensions/utils/describeContractError.ts";
+import { renderFieldPath } from "#versions/forms";
 import type {
   DeclaredSlot,
   ExtensionShape,
@@ -67,39 +67,19 @@ function checkEntry<Extension extends ExtensionShape>(
   }
 }
 
-function formatPath(path: StandardSchemaV1.Issue["path"]): string {
-  const keys = (path ?? []).map((segment) => {
-    return String(isObject(segment) ? segment.key : segment);
-  });
-
-  return keys.length === 0 ? "" : ` at ${keys.join(".")}`;
-}
-
 function validateEntries<Extension extends ExtensionShape>(
-  { slot, owner, validator }: DeclaredSlot<Extension>,
+  { slot, validator }: DeclaredSlot<Extension>,
   items: readonly LabelledEntry<Extension>[],
   findings: string[],
 ): void {
-  if (validator === undefined) {
-    return;
-  }
-
   for (const { contribution, label } of items) {
-    const result = validator["~standard"].validate(contribution.entry);
+    const issues = validator?.read(contribution.entry).issues ?? [];
 
-    if (isPromise(result)) {
-      void result;
+    for (const { message, path = [] } of issues) {
+      const field = renderFieldPath(path);
 
       findings.push(
-        `Slot "${slot}" of ${owner.name} validates entries asynchronously, which collection cannot`,
-      );
-
-      return;
-    }
-
-    for (const { message, path } of result.issues ?? []) {
-      findings.push(
-        `${label} in slot "${slot}": ${message}${formatPath(path)}`,
+        `${label} in slot "${slot}": ${message}${field === "" ? "" : ` at ${field}`}`,
       );
     }
   }
@@ -151,7 +131,12 @@ export function checkSlot<Extension extends ExtensionShape>(
     checkEntry(slot, item, kinds, findings);
   }
 
-  validateEntries(slot, items, findings);
+  try {
+    validateEntries(slot, items, findings);
+  } catch (error) {
+    findings.push(describeContractError(slot.slot, slot.owner, error));
+  }
+
   checkNames(slot, items, findings);
 
   return findings;

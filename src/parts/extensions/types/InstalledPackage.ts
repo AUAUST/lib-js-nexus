@@ -5,6 +5,10 @@ import type { ModuleEntry } from "#parts/extensions/types/ModuleEntry.ts";
  */
 export interface InstalledPackage {
   /**
+   * The version its manifest states.
+   */
+  readonly version: string;
+  /**
    * URL of the package's root, slash-terminated.
    */
   readonly root: string;

@@ -1,10 +1,11 @@
 import { parseVersion } from "#versions/contributions/utils/parseVersion.ts";
+import { ContractError } from "#versions/forms";
 import type { Contract, Version } from "#versions/contributions/types";
 
 /**
  * Resolves the oldest breaking version a place reads and its current version.
  *
- * @throws {TypeError} When the version is malformed, or lower than the
+ * @throws {ContractError} When the version is malformed, or lower than the
  * former forms make it.
  */
 export function resolveAcceptedRange({
@@ -16,7 +17,7 @@ export function resolveAcceptedRange({
   const current = parseVersion(version);
 
   if (current === undefined) {
-    throw new TypeError(
+    throw new ContractError(
       `${owner.name} states no "<breaking>.<additive>" version for \`${place}\`: ${version}`,
     );
   }
@@ -24,7 +25,7 @@ export function resolveAcceptedRange({
   const oldest = current.breaking - former.length;
 
   if (oldest < 1) {
-    throw new TypeError(
+    throw new ContractError(
       `${owner.name} states version ${version} for \`${place}\`, lower than its ${String(former.length)} former forms make it`,
     );
   }
