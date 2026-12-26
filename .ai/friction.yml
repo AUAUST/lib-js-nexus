@@ -1,0 +1,16 @@
+entries:
+  - id: FR-30bcf2
+    subject: moving an issue to another repository
+    tried: publish a plan of another repository with two children replaced, closing them as duplicates
+    stopped: "six refusals in turn: duplicate state unknown to drafts, foreign design sections, blockers, header line, resplit reason; published first, then closed each by command"
+    created: 2026-12-26T22:54:44Z
+  - id: FR-6c58d9
+    subject: node host for one domain in engrenage
+    tried: an environment placed on src/parts/config with globals node
+    stopped: the domain left the structure map and the build refused two runtimes; no way found to give one domain Node
+    created: 2026-12-26T23:01:24Z
+  - id: FR-c15892
+    subject: vitest hides native module caching
+    tried: testing the refresh of a .cjs config
+    stopped: passes under vitest, stale in plain Node; checked with a script on the build
+    created: 2026-12-26T23:01:28Z

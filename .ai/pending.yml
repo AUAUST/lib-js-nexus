@@ -1,0 +1,13 @@
+entries:
+  - id: PD-42dec2
+    subject: "handoff of engrenage #1435"
+    what: resume prompt for engrenage once the three entries exist, naming its backlog entries BL-23985a, BL-98b3c9, BL-cee1cd, BL-7ad663
+    why: needs the options entry
+    owner: AUAUST/lib-js-engrenage#1435
+    created: 2026-12-26T22:54:45Z
+  - id: PD-76f73d
+    subject: "nexus #2 after its sub-issues"
+    what: "check its Done when on what #3, #4 and #5 landed, then deepen AUAUST/lib-js-engrenage#1434 here"
+    why: worker building them
+    owner: "#2"
+    created: 2026-12-26T22:54:45Z

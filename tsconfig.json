@@ -4,7 +4,8 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "paths": {
-      "@auaust/nexus": ["./src/entry.ts"]
+      "@auaust/nexus": ["./src/entry.ts"],
+      "@auaust/nexus/config": ["./src/parts/config/entry.ts"]
     }
   },
   "files": [],

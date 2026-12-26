@@ -1,6 +1,10 @@
 {
   "package.json#imports": [
     "#package.json",
+    "#parts/*",
+    "#parts/config",
+    "#parts/config/apis",
+    "#parts/config/types",
     "#tests/*",
     "#tooling/*",
     "#versions/*",

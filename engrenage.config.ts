@@ -14,6 +14,7 @@ export default defineConfig({
   src: {
     structure: {
       purpose: "The published library, within the Compass.",
+      layers: ["versions", "parts"],
     },
   },
   tests: {
