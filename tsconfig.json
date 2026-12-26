@@ -5,7 +5,11 @@
     "noEmit": true,
     "paths": {
       "@auaust/nexus": ["./src/entry.ts"],
-      "@auaust/nexus/config": ["./src/parts/config/entry.ts"]
+      "@auaust/nexus/config": ["./src/parts/config/entry.ts"],
+      "@auaust/nexus/extensions": ["./src/parts/extensions/entry.ts"],
+      "@auaust/nexus/extensions/schemas": [
+        "./src/parts/extensions/schemas/entry.ts"
+      ]
     }
   },
   "files": [],

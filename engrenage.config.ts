@@ -1,4 +1,5 @@
 import { defineConfig } from "@auaust/engrenage/config";
+import { schemas } from "@auaust/engrenage/roles";
 
 export default defineConfig({
   preset: "library",
@@ -12,6 +13,7 @@ export default defineConfig({
     },
   },
   src: {
+    roles: [schemas()],
     structure: {
       purpose: "The published library, within the Compass.",
       layers: ["versions", "parts"],

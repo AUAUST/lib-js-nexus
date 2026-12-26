@@ -35,6 +35,12 @@
     "#parts/config": "./src/parts/config/index.ts",
     "#parts/config/apis": "./src/parts/config/apis/index.ts",
     "#parts/config/types": "./src/parts/config/types/index.ts",
+    "#parts/extensions": "./src/parts/extensions/index.ts",
+    "#parts/extensions/apis": "./src/parts/extensions/apis/index.ts",
+    "#parts/extensions/choices": "./src/parts/extensions/choices/index.ts",
+    "#parts/extensions/choices/constants": "./src/parts/extensions/choices/constants.ts",
+    "#parts/extensions/schemas": "./src/parts/extensions/schemas/index.ts",
+    "#parts/extensions/types": "./src/parts/extensions/types/index.ts",
     "#tests/*": "./tests/*",
     "#tooling/*": "./tooling/*",
     "#versions/*": "./src/versions/*",
@@ -46,7 +52,9 @@
   },
   "exports": {
     ".": "./dist/index.mjs",
-    "./config": "./dist/config.mjs"
+    "./config": "./dist/config.mjs",
+    "./extensions": "./dist/extensions.mjs",
+    "./extensions/schemas": "./dist/extensions/schemas.mjs"
   },
   "files": [
     "dist",
@@ -55,6 +63,7 @@
     "!src/tsconfig.json"
   ],
   "dependencies": {
+    "@standard-schema/spec": "^1.1.0",
     "c12": "4.0.0-rc.3"
   },
   "devDependencies": {
@@ -73,7 +82,16 @@
     "tsdown": "^0.23.12",
     "tsx": "^4.0.0",
     "typescript": "6.0.3",
+    "valibot": "^1.6.0",
     "vitest": "^5.0.0"
+  },
+  "peerDependencies": {
+    "valibot": "^1.6.0"
+  },
+  "peerDependenciesMeta": {
+    "valibot": {
+      "optional": true
+    }
   },
   "inlinedDependencies": {
     "@auaust/toolkit": "0.11.0"

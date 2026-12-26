@@ -14,3 +14,13 @@ entries:
     tried: testing the refresh of a .cjs config
     stopped: passes under vitest, stale in plain Node; checked with a script on the build
     created: 2026-12-26T23:01:28Z
+  - id: FR-5d895b
+    subject: zsh modifier on an unbraced variable
+    tried: '`git show "$C:src/…"` in a move script'
+    stopped: zsh read `:s` as a substitution; the script ran half, braced the variable and reran
+    created: 2026-12-26T23:13:24Z
+  - id: FR-5b62ac
+    subject: where engrenage config takes roles
+    tried: environments.src.roles, enabling a role preset
+    stopped: unknown key; the top-level src takes roles, found by moving it
+    created: 2026-12-26T23:21:26Z
