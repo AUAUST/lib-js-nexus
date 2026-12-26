@@ -14,6 +14,7 @@ function hidesUnknownFields(
     entries,
   }: { readonly version: string; readonly entries: readonly unknown[] },
 ): boolean {
+  // @debt a nested object hiding its unknown fields passes: planting there would break records, whose keys are data
   const planted = entries
     .filter((entry) => {
       return isPlainObject(entry);

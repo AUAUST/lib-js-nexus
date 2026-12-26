@@ -16,6 +16,7 @@ export function listOmittedFields(
     return [];
   }
 
+  // @debt a schema dropping items of a list goes unreported, their fields having no counterpart to compare
   if (isArray(input) && isArray(output)) {
     return input.length === output.length
       ? input.flatMap((item: unknown, index) => {
