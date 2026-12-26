@@ -6,5 +6,9 @@ import type { Finding } from "#versions/contributions/types/Finding.ts";
  */
 export interface ContributionReading<Entry> {
   readonly entries: readonly Entry[];
+  /**
+   * The position each of `entries` has in the contribution, others being refused.
+   */
+  readonly positions: readonly number[];
   readonly findings: readonly Finding[];
 }

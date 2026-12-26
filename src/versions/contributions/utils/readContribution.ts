@@ -66,14 +66,18 @@ export function readContribution<Entry>(
   const { written, content, observations } = openContribution(contribution);
 
   function report(
-    entries: readonly Entry[],
+    read: readonly { readonly value: Entry; readonly position: number }[],
     reported: readonly Observation[],
   ): ContributionReading<Entry> {
     const findings = reported.map((observation) => {
       return createFinding(contract, contributor, written, observation);
     });
 
-    return { entries, findings: [...uniqueBy(findings, ({ key }) => key)] };
+    return {
+      entries: read.map(({ value }) => value),
+      positions: read.map(({ position }) => position),
+      findings: [...uniqueBy(findings, ({ key }) => key)],
+    };
   }
 
   if (content === undefined) {
@@ -126,9 +130,13 @@ export function readContribution<Entry>(
     return report([], missing);
   }
 
-  const read = outcomes.flatMap((outcome) => {
-    return outcome.status === "read" ? [outcome.value] : [];
-  });
+  const read: { readonly value: Entry; readonly position: number }[] = [];
+
+  for (const [position, outcome] of outcomes.entries()) {
+    if (outcome.status === "read") {
+      read.push({ value: outcome.value, position });
+    }
+  }
 
   const upgraded: readonly Observation[] = (
     read.length > 0 && version.breaking < current.breaking

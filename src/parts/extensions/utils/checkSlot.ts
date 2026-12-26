@@ -1,6 +1,7 @@
 import { isMethod } from "@auaust/toolkit";
-import { assemble } from "@auaust/toolkit/array";
+import { assemble, flatMap, map } from "@auaust/toolkit/array";
 
+import { indexFormerNames, readEntryNames } from "#parts/extensions/names";
 import { describeContractError } from "#parts/extensions/utils/describeContractError.ts";
 import { renderFieldPath } from "#versions/forms";
 import type {
@@ -114,6 +115,24 @@ function checkNames<Extension extends ExtensionShape>(
         `Slot "${slot}" has two entries named ${scoped}, from ${first.name} and ${extension.name}`,
       );
     }
+  }
+
+  const holders = flatMap(items, ({ contribution, label }) => {
+    const names = readEntryNames(contribution, nameScope);
+
+    return names === undefined
+      ? []
+      : [
+          {
+            name: names.full,
+            formerNames: map(names.former, ({ full }) => full),
+            label,
+          },
+        ];
+  });
+
+  for (const dispute of indexFormerNames(holders).disputes) {
+    findings.push(`In slot "${slot}", ${dispute}; leave one of them out`);
   }
 }
 

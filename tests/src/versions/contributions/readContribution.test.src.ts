@@ -41,6 +41,7 @@ describe("readContribution", () => {
   test("finds nothing in a contribution of its own version", () => {
     expect(read({ version: "3.1", entries: [planning] })).toStrictEqual({
       entries: [planning],
+      positions: [0],
       findings: [],
     });
   });

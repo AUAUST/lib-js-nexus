@@ -1,3 +1,4 @@
+import { suggestName } from "#parts/extensions/names";
 import type { ExtensionShape } from "#parts/extensions/types";
 
 /**
@@ -9,13 +10,20 @@ export function createActivation<Extension extends ExtensionShape, Scope>(
   {
     isActive: evaluateActivation,
     explainInactive,
+    currentExtensions,
   }: {
     isActive(extension: Extension, scope: Scope): boolean | Promise<boolean>;
     explainInactive?(extension: Extension): string | undefined;
+    /**
+     * The current name of each former one.
+     */
+    currentExtensions: ReadonlyMap<string, string>;
   },
 ): {
   /**
-   * @throws When no extension has that name.
+   * The extension going by `name`, or that did.
+   *
+   * @throws When there is none.
    */
   named(name: string): Extension;
   /**
@@ -37,10 +45,12 @@ export function createActivation<Extension extends ExtensionShape, Scope>(
   );
 
   function named(name: string): Extension {
-    const extension = names.get(name);
+    const extension = names.get(currentExtensions.get(name) ?? name);
 
     if (extension === undefined) {
-      throw new Error(`Unknown extension "${name}"`);
+      throw new Error(
+        `Unknown extension "${name}"${suggestName(name, [...names.keys()])}`,
+      );
     }
 
     return extension;

@@ -1,5 +1,4 @@
 import { flatMap, map } from "@auaust/toolkit/array";
-import { uniqueBy } from "@auaust/toolkit/iterable";
 
 import {
   chooseContributions,
@@ -16,6 +15,7 @@ import { observeExtension } from "#parts/extensions/utils/observeExtension.ts";
 import { orderListSlot } from "#parts/extensions/utils/orderListSlot.ts";
 import { readContributions } from "#parts/extensions/utils/readContributions.ts";
 import { readSlots } from "#parts/extensions/utils/readSlots.ts";
+import { resolveNames } from "#parts/extensions/utils/resolveNames.ts";
 import type { Registry } from "#parts/extensions/apis";
 import type {
   ExtensionShape,
@@ -35,6 +35,17 @@ function findRepeatedNames(
   });
 }
 
+function leavesOutSlot(
+  choices: ReadonlyMap<string, StatedChoice>,
+  extension: string,
+  slot: string,
+): boolean {
+  return refusesSlot(
+    [choices.get(extension)?.choice, choices.get("*")?.choice],
+    slot,
+  );
+}
+
 /**
  * Collects the extensions a project registers, in that order, loading no hook or
  * module and evaluating no activation.
@@ -49,7 +60,7 @@ export function collectExtensions<
 >(
   listed: readonly Extension[],
   {
-    choices = new Map(),
+    choices: stated = new Map(),
     matches = (read, produced) => read === produced,
     ...activation
   }: {
@@ -79,18 +90,19 @@ export function collectExtensions<
     findings: declaration,
   } = readSlots(indexDeclarations(listed).kinds);
 
-  function leavesOut({ name }: Extension, slot: string): boolean {
-    return refusesSlot(
-      [choices.get(name)?.choice, choices.get("*")?.choice],
-      slot,
-    );
-  }
+  const naming = resolveNames(listed, slots, stated);
+  const { choices } = naming;
+
+  const leavesOut = ({ name }: Extension, slot: string): boolean => {
+    return leavesOutSlot(choices, name, slot);
+  };
 
   const {
-    extensions: current,
+    extensions: read,
+    formerNames,
     reported,
     findings: reading,
-  } = readContributions(listed, slots, { leavesOut });
+  } = readContributions(naming.extensions, slots, { leavesOut });
 
   const refusals = reported.filter(({ severity }) => severity === "refusal");
 
@@ -98,11 +110,15 @@ export function collectExtensions<
     extensions,
     leftOut,
     unchecked,
-    findings: misnamed,
-  } = chooseContributions(current, {
+    renamed,
+    findings: unmatched,
+  } = chooseContributions(read, {
     choices,
+    formerNames,
     refusedSlots: new Set(map(refusals, ({ place }) => place)),
   });
+
+  const misnamed = [...naming.misnamed, ...unmatched];
 
   if (refusals.length === 0) {
     refuseChoices(misnamed);
@@ -113,7 +129,7 @@ export function collectExtensions<
   const {
     gathered,
     findings: contribution,
-  } = gatherContributions(extensions, slots);
+  } = gatherContributions(extensions, slots, formerNames);
 
   const ordered = map([...slots.values()], (slot) => {
     const items = gathered.get(slot.slot) ?? [];
@@ -129,8 +145,7 @@ export function collectExtensions<
       : { order: items, findings: [] };
 
     return {
-      slot: slot.slot,
-      policy: slot.policy,
+      ...slot,
       order: map(order, (item) => item.contribution),
       findings: [...checkSlot(slot, items, kinds), ...findings],
     };
@@ -140,6 +155,7 @@ export function collectExtensions<
     ...findRepeatedNames(extensions),
     ...ownership,
     ...declaration,
+    ...naming.findings,
     ...new Set([...reading, ...contribution]),
     ...misnamed,
     ...map(refusals, ({ message }) => message),
@@ -153,13 +169,12 @@ export function collectExtensions<
     );
   }
 
-  const orders = new Map(
-    map(ordered, ({ slot, policy, order }) => {
-      return [slot, { policy, order }] as const;
-    }),
-  );
+  const orders = new Map(map(ordered, (slot) => [slot.slot, slot] as const));
 
   const kept: readonly Finding[] = [
+    ...naming.renamedInChoices,
+    ...renamed,
+    ...naming.renamedInExtensions,
     ...flatMap(listed, (extension) => {
       return observeExtension(extension, {
         ignoresUnread: leavesOut(extension, "*"),
@@ -171,7 +186,7 @@ export function collectExtensions<
   return createRegistry(
     {
       extensions,
-      findings: [...uniqueBy(kept, ({ key }) => key)],
+      findings: kept,
       kinds,
       slots: orders,
       leftOut,
@@ -190,6 +205,9 @@ export function collectExtensions<
         });
       },
     },
-    activation,
+    {
+      ...activation,
+      currentExtensions: naming.currentExtensions,
+    },
   );
 }

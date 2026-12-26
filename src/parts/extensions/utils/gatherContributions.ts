@@ -1,8 +1,14 @@
 import { map } from "@auaust/toolkit/array";
-import { entries, freeze } from "@auaust/toolkit/object";
+import { entries } from "@auaust/toolkit/object";
 
+import { suggestName } from "#parts/extensions/names";
 import { readContributed } from "#parts/extensions/utils/readContributed.ts";
-import type { ExtensionShape, LabelledEntry } from "#parts/extensions/types";
+import { registerEntry } from "#parts/extensions/utils/registerEntry.ts";
+import type {
+  EntryShape,
+  ExtensionShape,
+  LabelledEntry,
+} from "#parts/extensions/types";
 
 /**
  * Gathers what `extensions` contribute, by slot, in registration order, reporting
@@ -11,6 +17,7 @@ import type { ExtensionShape, LabelledEntry } from "#parts/extensions/types";
 export function gatherContributions<Extension extends ExtensionShape>(
   extensions: readonly Extension[],
   slots: ReadonlyMap<string, unknown>,
+  formerNames: ReadonlyMap<EntryShape, readonly string[]>,
 ): {
   readonly gathered: ReadonlyMap<string, readonly LabelledEntry<Extension>[]>;
   readonly findings: readonly string[];
@@ -23,7 +30,7 @@ export function gatherContributions<Extension extends ExtensionShape>(
     for (const required of extension.requires ?? []) {
       if (!names.has(required)) {
         findings.push(
-          `${extension.name} requires ${required}, which is not registered`,
+          `${extension.name} requires ${required}, which is not registered${suggestName(required, [...names])}`,
         );
       }
     }
@@ -31,7 +38,7 @@ export function gatherContributions<Extension extends ExtensionShape>(
     for (const [slot, contributed] of entries(readContributed(extension))) {
       if (!slots.has(slot)) {
         findings.push(
-          `${extension.name} contributes to slot "${slot}", which no extension owns`,
+          `${extension.name} contributes to slot "${slot}", which no extension owns${suggestName(slot, [...slots.keys()])}`,
         );
 
         continue;
@@ -40,7 +47,7 @@ export function gatherContributions<Extension extends ExtensionShape>(
       for (const [index, entry] of contributed.entries()) {
         items.push({
           slot,
-          contribution: freeze({ entry, extension }),
+          contribution: registerEntry(entry, extension, formerNames),
           label: entry.name == null
             ? `${extension.name}'s entry ${index}`
             : `"${entry.name}" from ${extension.name}`,

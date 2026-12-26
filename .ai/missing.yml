@@ -1,0 +1,11 @@
+entries:
+  - id: MI-575bb5
+    subject: closest name search
+    need: suggest the likely name for an unknown one
+    instead: leven closestMatch, in src/parts/extensions/names
+    created: 2026-12-26T23:45:11Z
+  - id: MI-c52319
+    subject: valibot validation naming every union branch issue
+    need: engrenage and metalbrain check data that is no configuration
+    instead: validate in foundation/options of both, 73 lines, outside the purpose of nexus
+    created: 2026-12-26T23:46:11Z

@@ -200,8 +200,8 @@ describe("collectExtensions choices", () => {
       [
         "Invalid extension choices:",
         'extensions["c"] names no registered extension; extensions: host, a, b',
-        'extensions["a"] names the slot "pack", which gets no contribution there; slots: packs, texts, scripts',
-        'extensions["a"]["packs"] names "recomended": no entry has that name; entries: recommended, preferences',
+        'extensions["a"] names the slot "pack", which gets no contribution there; slots: packs, texts, scripts; did you mean "packs"?',
+        'extensions["a"]["packs"] names "recomended": no entry has that name; entries: recommended, preferences; did you mean "recommended"?',
         'extensions["a"]["texts"] names "guide": several entries have that name; write one of: skill/guide, agent/guide',
         'extensions["*"]["*"] names "absent": no entry has that name; entries: recommended, preferences, extra, skill/guide, agent/guide, rule/subject',
       ].join("\n"),

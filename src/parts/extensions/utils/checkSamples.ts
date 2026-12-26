@@ -1,5 +1,6 @@
 import { getOwn } from "@auaust/toolkit/object";
 
+import { takeFormerNames } from "#parts/extensions/names";
 import { listSlotDeclarations } from "#parts/extensions/utils/listSlotDeclarations.ts";
 import { readSlot } from "#parts/extensions/utils/readSlot.ts";
 import {
@@ -47,5 +48,10 @@ export function checkSamples(
     );
   }
 
-  return checkContractSamples(contract, samples);
+  // @debt taking a field from the entries keeps a sample's shape, which the types do not follow
+  const read = samples.map((sample) => {
+    return takeFormerNames(sample).contributed as Contribution<unknown>;
+  });
+
+  return checkContractSamples(contract, read);
 }

@@ -1,6 +1,7 @@
 import { isArray } from "@auaust/toolkit";
 import { entries, fromEntries } from "@auaust/toolkit/object";
 
+import { takeFormerNames } from "#parts/extensions/names";
 import { describeContractError } from "#parts/extensions/utils/describeContractError.ts";
 import { readContribution, type Finding } from "#versions/contributions";
 import type {
@@ -29,6 +30,10 @@ export function readContributions<Extension extends ExtensionShape>(
    * The extensions, each contributing the lists of entries read.
    */
   readonly extensions: readonly Extension[];
+  /**
+   * The former names entries state, by entry read.
+   */
+  readonly formerNames: ReadonlyMap<EntryShape, readonly string[]>;
   readonly reported: readonly Finding[];
   /**
    * What no version explains.
@@ -37,17 +42,48 @@ export function readContributions<Extension extends ExtensionShape>(
 } {
   const reported: Finding[] = [];
   const findings = new Set<string>();
+  // @debt keyed by entry object, two entries an upgrade returns as one object share the names of the last
+  const formerNames = new Map<EntryShape, readonly string[]>();
 
   function read(
     extension: Extension,
     slot: string,
-    contributed: unknown,
+    written: unknown,
   ): readonly EntryShape[] {
     const declared = slots.get(slot);
 
+    const {
+      contributed,
+      formerNames: stated,
+      malformed,
+    } = takeFormerNames(written);
+
+    if (!leavesOut(extension, slot)) {
+      for (const position of malformed) {
+        findings.add(
+          `${extension.name}'s entry ${position} in slot "${slot}" states \`formerNames\` that are no list of names`,
+        );
+      }
+    }
+
+    function keepNames(
+      read: readonly EntryShape[],
+      positionOf: (index: number) => number | undefined,
+    ): readonly EntryShape[] {
+      for (const [index, entry] of read.entries()) {
+        const names = stated[positionOf(index) ?? -1];
+
+        if (names !== undefined) {
+          formerNames.set(entry, names);
+        }
+      }
+
+      return read;
+    }
+
     if (declared?.contract === undefined) {
       if (isArray(contributed)) {
-        return contributed;
+        return keepNames(contributed, (index) => index);
       }
 
       if (declared !== undefined && !leavesOut(extension, slot)) {
@@ -70,7 +106,7 @@ export function readContributions<Extension extends ExtensionShape>(
         reported.push(...reading.findings);
       }
 
-      return reading.entries;
+      return keepNames(reading.entries, (index) => reading.positions[index]);
     } catch (error) {
       findings.add(describeContractError(slot, declared.owner, error));
 
@@ -95,6 +131,7 @@ export function readContributions<Extension extends ExtensionShape>(
 
   return {
     extensions: current,
+    formerNames,
     reported,
     findings: [...findings],
   };

@@ -4,6 +4,7 @@ import type {
   ExtensionShape,
   Finding,
   KindOf,
+  NameResolution,
   OfferedNames,
   OwnedDeclaration,
   PayloadOf,
@@ -23,7 +24,8 @@ export interface Registry<Extension extends ExtensionShape, Scope = unknown> {
   readonly extensions: readonly Extension[];
   /**
    * What the user may have to act on in this load, each warning and notice once,
-   * by key, in registration order: nexus prints none.
+   * by key, former names the config writes, then in registration order: nexus
+   * prints none. A later `select` stating where its name is written may add one.
    */
   readonly findings: readonly Finding[];
   /**
@@ -65,6 +67,16 @@ export interface Registry<Extension extends ExtensionShape, Scope = unknown> {
     slot: Slot,
   ): readonly RegisteredEntry<Extension, EntryOf<Extension, Slot>>[];
   /**
+   * What `name` refers to among the contributions to `slot`, for a name the tool
+   * holds itself. Ignores activation, and never throws on a name.
+   *
+   * @throws When `slot` is unknown.
+   */
+  resolve<Slot extends SlotOf<Extension>>(
+    slot: Slot,
+    name: string,
+  ): NameResolution<Extension, EntryOf<Extension, Slot>>;
+  /**
    * The names the project takes of each of `offered`, in order, in a slot
    * declaring `loadedNames`.
    *
@@ -90,9 +102,11 @@ export interface Registry<Extension extends ExtensionShape, Scope = unknown> {
     scope: Scope,
   ): Promise<readonly RegisteredEntry<Extension, EntryOf<Extension, Slot>>[]>;
   /**
-   * The entry named `name` in the bucket `slot`, contributed by an extension
-   * active in `scope`.
+   * The entry going by `name`, or that did, in the bucket `slot`, contributed by
+   * an extension active in `scope`.
    *
+   * @param statement - Where the project writes `name`: a former one then adds
+   * a notice to `findings` naming it.
    * @throws When `slot` is unknown or not a bucket, no entry has that name or the
    * project leaves it out, its extension is inactive, or an active contributor
    * requires an inactive extension.
@@ -101,6 +115,7 @@ export interface Registry<Extension extends ExtensionShape, Scope = unknown> {
     slot: Slot,
     name: string,
     scope: Scope,
+    statement?: string,
   ): Promise<RegisteredEntry<Extension, EntryOf<Extension, Slot>>>;
   /**
    * Loads and awaits each subscriber of the hook `slot` active in `scope`, one
@@ -116,7 +131,7 @@ export interface Registry<Extension extends ExtensionShape, Scope = unknown> {
     scope: Scope,
   ): Promise<void>;
   /**
-   * Whether the extension named `name` is active in `scope`.
+   * Whether the extension going by `name`, or that did, is active in `scope`.
    *
    * @throws When no extension has that name, or the extension is active but
    * requires an inactive one.

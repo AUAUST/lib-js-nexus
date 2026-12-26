@@ -7,6 +7,7 @@ import type {
   ListedExtensions,
   ListedOption,
   PackageName,
+  Renamable,
   StatedChoice,
 } from "#parts/extensions/types";
 
@@ -26,7 +27,11 @@ function isList<Extension>(
   return isArray(option);
 }
 
-function isExtension<Extension extends { readonly name: string }>(
+interface Named extends Renamable {
+  readonly name: string;
+}
+
+function isExtension<Extension extends Named>(
   option: ListedOption<Extension>,
 ): option is Extension {
   return !isString(option) && isString(option.name);
@@ -51,9 +56,7 @@ function flatten<Extension>(
  *
  * @throws {Error} Two choices state one library.
  */
-export function readListedExtensions<
-  Extension extends { readonly name: string },
->(
+export function readListedExtensions<Extension extends Named>(
   option: NestedOption<Extension>,
   {
     source,
@@ -64,20 +67,30 @@ export function readListedExtensions<
      */
     source: string;
     /**
-     * Names of the extensions registered without being listed.
+     * The extensions registered without being listed.
      */
-    builtins: Iterable<string>;
+    builtins: Iterable<Named>;
   },
 ): ListedExtensions<Extension> {
   const listed = flatten(option, "extensions");
 
-  const registered = new Set<string>(builtins);
+  const registered = new Set<string>();
+
+  function register({ name, formerNames = [] }: Named): void {
+    for (const known of [name, ...formerNames]) {
+      registered.add(known);
+    }
+  }
+
+  for (const builtin of builtins) {
+    register(builtin);
+  }
 
   for (const { option: stated } of listed) {
     if (isString(stated)) {
       registered.add(stated);
     } else if (isExtension<Extension>(stated)) {
-      registered.add(stated.name);
+      register(stated);
     }
   }
 

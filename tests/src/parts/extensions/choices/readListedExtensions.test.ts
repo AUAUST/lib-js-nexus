@@ -2,7 +2,10 @@ import { describe, expect, test } from "vitest";
 
 import { readListedExtensions } from "@auaust/nexus/extensions";
 
-const config = { source: "host.config.ts", builtins: ["builtin"] };
+const config = {
+  source: "host.config.ts",
+  builtins: [{ name: "builtin", formerNames: ["bundled"] }],
+};
 
 const local = { name: "local" };
 
@@ -15,7 +18,7 @@ describe("readListedExtensions", () => {
           "listed",
           {
             "listed": { rules: false },
-            "builtin": false,
+            "bundled": false,
             "unlisted": true,
             "*": false,
           },
@@ -31,8 +34,8 @@ describe("readListedExtensions", () => {
         statement: 'extensions[1][1]["listed"]',
         choice: { rules: false },
       },
-      "builtin": {
-        statement: 'extensions[1][1]["builtin"]',
+      "bundled": {
+        statement: 'extensions[1][1]["bundled"]',
         choice: false,
       },
       "unlisted": {

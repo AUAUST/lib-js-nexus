@@ -19,6 +19,7 @@ const knownFields: Readonly<
   >
 > = {
   kind: true,
+  formerNames: true,
   stages: true,
   edges: true,
   nameScope: true,

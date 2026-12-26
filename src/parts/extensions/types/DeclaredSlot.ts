@@ -10,6 +10,7 @@ import type { Form } from "#versions/forms";
 export interface DeclaredSlot<Extension> {
   readonly slot: string;
   readonly owner: Extension;
+  readonly formerNames: readonly string[];
   readonly policy: SlotPolicy;
   readonly stages: readonly string[] | undefined;
   readonly edges: boolean | EdgeDeclaration;

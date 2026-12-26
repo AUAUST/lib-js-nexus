@@ -1,12 +1,23 @@
+import { flatMap, map } from "@auaust/toolkit/array";
 import { freeze } from "@auaust/toolkit/object";
 
+import {
+  createRenamedFinding,
+  findClosestEntry,
+  findNamedEntries,
+  formatSuggestion,
+  readEntryNames,
+} from "#parts/extensions/names";
+import { formatNames } from "#parts/extensions/utils/formatNames.ts";
 import { loadLazy } from "#parts/extensions/utils/loadLazy.ts";
 import type { Registry } from "#parts/extensions/apis";
 import type {
   EntryOf,
   EntryShape,
   ExtensionShape,
+  Finding,
   HookEntry,
+  NameResolution,
   OfferedNames,
   PayloadOf,
   RegisteredEntry,
@@ -19,6 +30,7 @@ interface CollectedSlots<Extension extends ExtensionShape> {
     string,
     {
       readonly policy: SlotPolicy;
+      readonly nameScope: string | undefined;
       readonly order: readonly RegisteredEntry<Extension, EntryShape>[];
     }
   >;
@@ -32,21 +44,125 @@ interface CollectedSlots<Extension extends ExtensionShape> {
   ): readonly (readonly string[])[];
 }
 
-function explainMissing(
-  slot: string,
-  name: string,
-  active: readonly RegisteredEntry<ExtensionShape, EntryShape>[],
-  leftOut: readonly RegisteredEntry<ExtensionShape, EntryShape>[],
-): string {
-  const refused = leftOut.find(({ entry }) => entry.name === name);
+interface ReadsContext<Extension, Scope> {
+  activate(
+    roots: readonly Extension[],
+    scope: Scope,
+  ): Promise<ReadonlySet<Extension>>;
+  explain(extension: Extension): string;
+  /**
+   * Adds to the registry's findings.
+   */
+  report(finding: Finding): void;
+}
 
-  if (refused !== undefined) {
-    return `Entry "${name}" of slot "${slot}" belongs to ${refused.extension.name}, of which the project leaves it out`;
+function listNamed<Extension>(
+  contributions: readonly RegisteredEntry<Extension, EntryShape>[],
+  nameScope: string | undefined,
+) {
+  return flatMap(contributions, (contribution) => {
+    const names = readEntryNames(contribution, nameScope);
+
+    return names === undefined ? [] : [{ ...names, contribution }];
+  });
+}
+
+function resolveAmong<Extension>(
+  name: string,
+  {
+    order,
+    nameScope,
+  }: {
+    readonly order: readonly RegisteredEntry<Extension, EntryShape>[];
+    readonly nameScope: string | undefined;
+  },
+  leftOut: readonly RegisteredEntry<Extension, EntryShape>[] = [],
+): NameResolution<Extension, EntryShape> {
+  const offered = listNamed(order, nameScope);
+
+  for (const [isLeftOut, among] of [
+    [false, offered],
+    [true, listNamed(leftOut, nameScope)],
+  ] as const) {
+    const named = findNamedEntries(among, name);
+    const [first] = named;
+
+    if (first === undefined) {
+      continue;
+    }
+
+    const candidates = [...new Set(map(named, ({ full }) => full))];
+
+    return candidates.length > 1
+      ? { status: "ambiguous", candidates }
+      : {
+          status: "known",
+          contribution: first.contribution,
+          renamedTo: first.full === name || first.name === name
+            ? undefined
+            : first.full,
+          isLeftOut,
+        };
   }
 
-  const names = active.map(({ entry }) => entry.name);
+  return { status: "unknown", closest: findClosestEntry(name, offered) };
+}
 
-  return `Slot "${slot}" has no entry "${name}"; active entries: ${names.length > 0 ? names.join(", ") : "none"}`;
+/**
+ * @throws {Error} When `resolution` gives no entry the project takes, or one
+ * absent from `active`.
+ */
+function requireSelected<Extension extends ExtensionShape, Entry>(
+  slot: string,
+  name: string,
+  active: readonly RegisteredEntry<Extension, EntryShape>[],
+  resolution: NameResolution<Extension, Entry>,
+  explain: (extension: Extension) => string,
+): Extract<NameResolution<Extension, Entry>, { readonly status: "known" }> {
+  if (resolution.status !== "known") {
+    const names = flatMap(active, ({ entry }) => {
+      return entry.name ?? [];
+    });
+
+    const suggestion = resolution.status === "unknown"
+      ? formatSuggestion(resolution.closest)
+      : "";
+
+    throw new Error(
+      `Slot "${slot}" has no entry "${name}"; active entries: ${formatNames(names)}${suggestion}`,
+    );
+  }
+
+  const { contribution, isLeftOut } = resolution;
+  const { entry: selected, extension } = contribution;
+
+  if (isLeftOut) {
+    throw new Error(
+      `Entry "${name}" of slot "${slot}" belongs to ${extension.name}, of which the project leaves it out`,
+    );
+  }
+
+  if (!active.some(({ entry }) => entry === selected)) {
+    throw new Error(
+      `Entry "${name}" of slot "${slot}" belongs to ${extension.name}, which is inactive${explain(extension)}`,
+    );
+  }
+
+  return resolution;
+}
+
+function createSelectionFinding(
+  slot: string,
+  former: string,
+  current: string,
+  source: string,
+): Finding {
+  return createRenamedFinding({
+    source,
+    subject: `entry of slot "${slot}"`,
+    former,
+    current,
+  });
 }
 
 /**
@@ -58,19 +174,16 @@ export function createSlotReads<Extension extends ExtensionShape, Scope>(
     leftOut: excluded,
     chooseNames: chooseLoaded,
   }: CollectedSlots<Extension>,
-  {
-    activate,
-    explain,
-  }: {
-    activate(
-      roots: readonly Extension[],
-      scope: Scope,
-    ): Promise<ReadonlySet<Extension>>;
-    explain(extension: Extension): string;
-  },
+  { activate, explain, report }: ReadsContext<Extension, Scope>,
 ): Pick<
   Registry<Extension, Scope>,
-  "registered" | "leftOut" | "chooseNames" | "contributions" | "select" | "emit"
+  | "registered"
+  | "leftOut"
+  | "resolve"
+  | "chooseNames"
+  | "contributions"
+  | "select"
+  | "emit"
 > {
   function slotRecord(slot: string) {
     const record = slots.get(slot);
@@ -128,6 +241,17 @@ export function createSlotReads<Extension extends ExtensionShape, Scope>(
     );
   }
 
+  function resolve<Slot extends SlotOf<Extension>>(
+    slot: Slot,
+    name: string,
+  ): NameResolution<Extension, EntryOf<Extension, Slot>> {
+    const resolution = resolveAmong(name, slotRecord(slot), excluded.get(slot));
+
+    return freeze(
+      resolution as NameResolution<Extension, EntryOf<Extension, Slot>>,
+    );
+  }
+
   function chooseNames(
     slot: SlotOf<Extension>,
     offered: readonly OfferedNames[],
@@ -152,24 +276,20 @@ export function createSlotReads<Extension extends ExtensionShape, Scope>(
     slot: Slot,
     name: string,
     scope: Scope,
+    statement?: string,
   ): Promise<RegisteredEntry<Extension, EntryOf<Extension, Slot>>> {
     const order = await activeOrder(slot, scope, "bucket");
 
-    const selected = slots
-      .get(slot)
-      ?.order.find(({ entry }) => entry.name === name);
+    const {
+      contribution,
+      renamedTo,
+    } = requireSelected(slot, name, order, resolve(slot, name), explain);
 
-    if (selected === undefined) {
-      throw new Error(explainMissing(slot, name, order, leftOut(slot)));
+    if (renamedTo !== undefined && statement !== undefined) {
+      report(createSelectionFinding(slot, name, renamedTo, statement));
     }
 
-    if (!order.includes(selected)) {
-      throw new Error(
-        `Entry "${name}" of slot "${slot}" belongs to ${selected.extension.name}, which is inactive${explain(selected.extension)}`,
-      );
-    }
-
-    return selected as RegisteredEntry<Extension, EntryOf<Extension, Slot>>;
+    return contribution;
   }
 
   async function emit<Slot extends SlotOf<Extension>>(
@@ -189,6 +309,7 @@ export function createSlotReads<Extension extends ExtensionShape, Scope>(
   return {
     registered,
     leftOut,
+    resolve,
     chooseNames,
     contributions,
     select,

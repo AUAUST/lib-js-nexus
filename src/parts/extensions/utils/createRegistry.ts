@@ -28,6 +28,18 @@ export function createRegistry<Extension extends ExtensionShape, Scope>(
 ): Registry<Extension, Scope> {
   const activation = createActivation(extensions, options);
 
+  const met = new Map<string, Finding>();
+
+  function report(finding: Finding): void {
+    if (!met.has(finding.key)) {
+      met.set(finding.key, finding);
+    }
+  }
+
+  for (const finding of findings) {
+    report(finding);
+  }
+
   function owner(kind: KindOf<Extension>, key: string): Extension | undefined {
     return kinds.get(kind)?.get(key)?.owner;
   }
@@ -64,11 +76,13 @@ export function createRegistry<Extension extends ExtensionShape, Scope>(
 
   return freeze({
     extensions: freeze([...extensions]),
-    findings: freeze([...findings]),
+    get findings() {
+      return freeze([...met.values()]);
+    },
     owner,
     get,
     list,
-    ...createSlotReads(slots, activation),
+    ...createSlotReads(slots, { ...activation, report }),
     isActive,
   });
 }

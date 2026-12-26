@@ -111,6 +111,7 @@ export function readSlot<Extension extends ExtensionShape>(
     return {
       slot,
       owner,
+      formerNames: declaration.formerNames ?? [],
       policy: declaration.kind,
       stages: undefined,
       edges: false,
@@ -148,6 +149,7 @@ export function readSlot<Extension extends ExtensionShape>(
   return {
     slot,
     owner,
+    formerNames: declaration.formerNames ?? [],
     policy: "list",
     stages,
     edges,

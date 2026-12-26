@@ -1,3 +1,4 @@
+import type { Renamable } from "#parts/extensions/types/Renamable.ts";
 import type { SlotDeclaration } from "#parts/extensions/types/SlotDeclaration.ts";
 import type { Contribution, Package } from "#versions/contributions";
 
@@ -9,7 +10,7 @@ export interface ExtensionShape<
   Slots extends object = object,
   Owned extends object = object,
   Activation = unknown,
-> {
+> extends Renamable {
   readonly name: string;
   /**
    * The package holding it, named in findings; an owner opening a slot to

@@ -39,3 +39,18 @@ entries:
     tried: passing --title
     stopped: no such option; the title goes in the draft
     created: 2026-12-26T23:38:21Z
+  - id: FR-d19ffb
+    subject: git grep word boundary on macOS
+    tried: git grep -E with \b to count identifier uses
+    stopped: it matched nothing without an error; a Node script parsed the imports instead
+    created: 2026-12-26T23:46:09Z
+  - id: FR-78e52c
+    subject: devDependency not bundled by tsdown
+    tried: leven as a devDependency, as toolkit is
+    stopped: deps.onlyBundle refuses it; declared as a dependency
+    created: 2026-12-26T23:52:19Z
+  - id: FR-8ae40e
+    subject: zsh expanding = words
+    tried: echo ===== as a separator
+    stopped: hook refused the word; used dashes
+    created: 2026-12-26T23:53:41Z

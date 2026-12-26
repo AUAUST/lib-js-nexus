@@ -59,10 +59,58 @@ function readPayload(
   return stated as Contribution<EntryShape>;
 }
 
+function listKnownKeys(
+  opening: readonly PackageSource[],
+): ReadonlySet<string | undefined> {
+  return new Set(
+    flatMap(opening, ({ key, flags = [] }) => {
+      return [key, ...flags];
+    }),
+  );
+}
+
+interface KeyedSlot {
+  /**
+   * The name the package writes the slot by.
+   */
+  readonly slot: string;
+  readonly key: string;
+}
+
+/**
+ * The key a payload states each slot at: a former name of the slot where the
+ * payload lacks its key and nothing else reads that name.
+ */
+function findKeys(
+  payload: Readonly<Record<string, unknown>>,
+  opening: readonly (PackageSource & {
+    readonly slot: string;
+    readonly formerNames: readonly string[];
+  })[],
+): readonly KeyedSlot[] {
+  const known = listKnownKeys(opening);
+
+  return flatMap(opening, ({ slot, key, formerNames }) => {
+    if (key === undefined) {
+      return [];
+    }
+
+    const former = payload[key] === undefined
+      ? formerNames.find((name) => {
+          return payload[name] !== undefined && !known.has(name);
+        })
+      : undefined;
+
+    return [
+      former === undefined ? { slot, key } : { slot: former, key: former },
+    ];
+  });
+}
+
 function readKeyed(
   payload: Readonly<Record<string, unknown>>,
   path: string,
-  keyed: readonly { readonly slot: string; readonly key: string }[],
+  keyed: readonly KeyedSlot[],
   findings: string[],
 ): Readonly<Record<string, Contribution<EntryShape>>> {
   const read = keyed.filter(({ key }) => payload[key] !== undefined);
@@ -107,12 +155,12 @@ function listUnread(
   payload: Readonly<Record<string, unknown>>,
   path: string,
   opening: readonly PackageSource[],
+  keyed: readonly KeyedSlot[],
 ): readonly string[] {
-  const known = new Set(
-    flatMap(opening, ({ key, flags = [] }) => {
-      return [key, ...flags];
-    }),
-  );
+  const known = new Set([
+    ...listKnownKeys(opening),
+    ...keyed.map(({ key }) => key),
+  ]);
 
   return keys(payload)
     .filter((key) => !known.has(key))
@@ -144,7 +192,13 @@ export async function loadPackageContributions(
     listSlotDeclarations(extensions),
     ([slot, declaration]) => {
       return "packages" in declaration && declaration.packages !== undefined
-        ? [{ slot, ...declaration.packages }]
+        ? [
+            {
+              slot,
+              formerNames: declaration.formerNames ?? [],
+              ...declaration.packages,
+            },
+          ]
         : [];
     },
   );
@@ -167,17 +221,13 @@ export async function loadPackageContributions(
 
     offered = true;
 
-    const keyed = flatMap(opening, ({ slot, key }) => {
-      return key === undefined ? [] : [{ slot, key }];
-    });
-
     for (const { slot, key } of opening) {
       if (key === undefined) {
         contributes[slot] = [located];
       }
     }
 
-    if (keyed.length === 0) {
+    if (opening.every(({ key }) => key === undefined)) {
       continue;
     }
 
@@ -189,9 +239,11 @@ export async function loadPackageContributions(
       continue;
     }
 
+    const keyed = findKeys(payload, opening);
+
     Object.assign(contributes, readKeyed(payload, path, keyed, findings));
 
-    unread.push(...listUnread(payload, path, opening));
+    unread.push(...listUnread(payload, path, opening, keyed));
 
     for (const flag of readFlags(payload, path, opening, findings)) {
       flags.add(flag);

@@ -24,6 +24,7 @@ export type {
   ListedPackage,
   MissingFact,
   ModuleEntry,
+  NameResolution,
   OfferedNames,
   Package,
   PackageSource,

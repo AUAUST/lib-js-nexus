@@ -23,7 +23,7 @@ const listLoaded = `
 `;
 
 test.each([
-  ["@auaust/nexus/extensions", []],
+  ["@auaust/nexus/extensions", ["leven"]],
   ["@auaust/nexus/extensions/schemas", ["valibot"]],
 ])("importing %s loads from other packages only %o", (entry, expected) => {
   const output = execFileSync(
