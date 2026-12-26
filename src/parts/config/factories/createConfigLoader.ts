@@ -42,7 +42,6 @@ export function createConfigLoader<Missing = undefined>({
   forms = ["root", "directory"],
   extensions = defaultExtensions,
   createRootCheck,
-  // @debt a caller stating `Missing` without `missing` gets `undefined` typed as it, the option being optional
   missing = () => {
     return undefined as Missing;
   },

@@ -1,2 +1,5 @@
 # Generated from the backlog files by every backlog write. Do not edit.
-{}
+structure:
+  purpose: Namespaces, domains, and what each part of the library may import or run on
+  entries:
+    - BL-866227

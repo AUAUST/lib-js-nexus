@@ -1,9 +1,6 @@
 import type { ConfigForm } from "#parts/config/types/ConfigForm.ts";
 
-/**
- * How one tool's config file is found, and what stands for a missing one.
- */
-export interface ConfigLoaderOptions<Missing> {
+interface Options<Missing> {
   /**
    * The tool's name, which its config files are named after.
    */
@@ -35,3 +32,10 @@ export interface ConfigLoaderOptions<Missing> {
    */
   missing?(root: string): Missing;
 }
+
+/**
+ * How one tool's config file is found, and what stands for a missing one, which
+ * `missing` must state unless `undefined` may.
+ */
+export type ConfigLoaderOptions<Missing> = Options<Missing> &
+  (undefined extends Missing ? unknown : { readonly missing: unknown });

@@ -1,6 +1,9 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 
-import { createConfigLoader } from "@auaust/nexus/config";
+import {
+  createConfigLoader,
+  type ConfigLoaderOptions,
+} from "@auaust/nexus/config";
 
 import { createTemporaryProject } from "#tests/helpers/createTemporaryProject.ts";
 
@@ -69,6 +72,16 @@ describe("createConfigLoader", () => {
     expect(await loader.load(start, { searchParents: false })).toMatchObject({
       input: `none in ${start}`,
     });
+  });
+
+  test("needs `missing` where `undefined` cannot stand for a config", () => {
+    expectTypeOf(createConfigLoader<string>)
+      .parameter(0)
+      .toExtend<{ readonly missing: unknown }>();
+
+    expectTypeOf<{ readonly name: string }>().toExtend<
+      ConfigLoaderOptions<string | undefined>
+    >();
   });
 
   test("refuses to climb without a root check", async () => {

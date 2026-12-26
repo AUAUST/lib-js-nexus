@@ -1,0 +1,14 @@
+purpose: Namespaces, domains, and what each part of the library may import or run on
+entries:
+  - id: BL-866227
+    title: The config part is not declared as running on Node
+    sites:
+      - src/parts/config/tsconfig.json
+      - src/tsconfig.json
+    why: Its modules are type-checked only through the tests reaching its entry, and both tsconfig files are leftovers of a tried environment
+    want: config states Node as its host while staying in the structure
+    facts:
+      - "engrenage 0.35.0 takes a domain given its own environment out of the structure map, and refuses entries of two runtimes. Source: a run on src/parts/config"
+    leads:
+      - Engrenage backlog BL-f9a67b and BL-3a05b3 hold the need there (2026-12-27)
+    created: 2026-12-26T23:06:21Z
