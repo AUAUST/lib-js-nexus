@@ -34,3 +34,8 @@ entries:
     tried: gh issue view in a compound command
     stopped: the whole command refused; read with metalbrain planning issue read
     created: 2026-12-26T23:32:23Z
+  - id: FR-d7110e
+    subject: metalbrain planning issue create arguments
+    tried: passing --title
+    stopped: no such option; the title goes in the draft
+    created: 2026-12-26T23:38:21Z

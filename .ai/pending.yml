@@ -11,3 +11,9 @@ entries:
     why: worker building them
     owner: "#2"
     created: 2026-12-26T22:54:45Z
+  - id: PD-0d6c16
+    subject: "nexus #5 on hold"
+    what: 'dispatch #5 from 66b7bf0, briefed with "Remaining" of .ai/reports/worker-versions-names.md; #1435 handoff takes its "Adoption" section'
+    why: the user asked to hold the next dispatch
+    owner: "#5"
+    created: 2026-12-26T23:34:33Z
