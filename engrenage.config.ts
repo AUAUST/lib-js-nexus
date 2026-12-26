@@ -1,0 +1,45 @@
+import { defineConfig } from "@auaust/engrenage/config";
+
+export default defineConfig({
+  preset: "library",
+  visibility: "private",
+  packageScripts: {
+    exclude: ["ci:publish"],
+  },
+  environments: {
+    src: {
+      execution: { syntax: "2026-11" },
+    },
+  },
+  src: {
+    structure: {
+      purpose: "The published library, within the Compass.",
+    },
+  },
+  tests: {
+    structure: {
+      purpose: "Behavior tests of the library, run against source and build.",
+    },
+    mirror: true,
+  },
+  github: {
+    repositories: {
+      nexus: {
+        repository: "AUAUST/lib-js-nexus",
+        visibility: "public",
+      },
+      engrenage: {
+        repository: "AUAUST/lib-js-engrenage",
+        visibility: "public",
+      },
+      metalbrain: {
+        repository: "AUAUST/lib-js-metalbrain",
+        visibility: "public",
+      },
+    },
+  },
+  agents: {
+    preferred: ["claude"],
+    attribution: false,
+  },
+});
