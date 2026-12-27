@@ -1,6 +1,7 @@
 import { isArray } from "@auaust/toolkit/array";
-import { entries, isObject, isPlainObject, keys } from "@auaust/toolkit/object";
+import { entries, isObject, isPlainObject } from "@auaust/toolkit/object";
 
+import { isOpaque } from "#versions/forms/utils/isOpaque.ts";
 import { omitsItemParts } from "#versions/forms/utils/omitsItemParts.ts";
 import { omitsMembers } from "#versions/forms/utils/omitsMembers.ts";
 import type { FieldPath } from "#versions/forms/types";
@@ -31,7 +32,14 @@ export function listOmittedFields(
       : [];
   }
 
-  if (isArray(input) || input instanceof Map || input instanceof Set) {
+  if (isArray(input)) {
+    return isPlainObject(output) &&
+      listOmittedFields({ ...input }, output).length > 0
+      ? [path]
+      : [];
+  }
+
+  if (input instanceof Map || input instanceof Set) {
     return omitsMembers(input, output, listOmittedFields) ? [path] : [];
   }
 
@@ -39,20 +47,13 @@ export function listOmittedFields(
     return [];
   }
 
-  const kept: Readonly<Record<string, unknown>> = output;
-  const held = entries(input);
-
-  const isOpaque = (
-    !isPlainObject(input) &&
-    held.length === 0 &&
-    !keys(kept).some((key) => key in input)
-  );
-
-  if (isOpaque) {
+  if (isOpaque(input, output)) {
     return [path];
   }
 
-  return held.flatMap(([key, value]) => {
+  const kept: Readonly<Record<string, unknown>> = output;
+
+  return entries(input).flatMap(([key, value]) => {
     if (value === undefined) {
       return [];
     }

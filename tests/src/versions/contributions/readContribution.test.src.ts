@@ -1,5 +1,6 @@
 import {
   array,
+  date,
   literal,
   map,
   number,
@@ -281,6 +282,9 @@ describe("readContribution", () => {
         title: optional(string()),
         visibility: optional(string(), "private"),
         owner: optional(object({ x: number() }), { x: 0 }),
+        since: optional(date(), new Date(0)),
+        tags: optional(set(string()), new Set(["a"])),
+        names: optional(array(string()), ["a"]),
         box: optional(
           union([
             map(string(), object({ x: number() })),
@@ -311,6 +315,26 @@ describe("readContribution", () => {
         "what an entry holds",
       ],
       ["a set a default replaces", new Set(["owner"]), "what an entry holds"],
+      [
+        "a map a default date replaces",
+        new Map([["since", new Date(1)]]),
+        "what an entry holds",
+      ],
+      [
+        "a map a default set replaces",
+        new Map([["tags", new Set(["b"])]]),
+        "what an entry holds",
+      ],
+      [
+        "a map a default list replaces",
+        new Map([["names", []]]),
+        "what an entry holds",
+      ],
+      [
+        "a map holding an instance showing nothing",
+        new Map([["since", new Hidden()]]),
+        "what an entry holds",
+      ],
     ] as const)("names what is left out of %s", ([, entry, named]) => {
       const { entries, findings } = readEntry(entry);
 
@@ -327,7 +351,15 @@ describe("readContribution", () => {
     test.for([
       ["an instance whose fields are all read", new Skill({ x: 1 })],
       ["a map read whole", { box: new Map([["a", { x: 1 }]]) }],
-      ["a map a default equals", new Map([["owner", { x: 0 }]])],
+      [
+        "a map each default equals",
+        new Map<string, unknown>([
+          ["owner", { x: 0 }],
+          ["since", new Date(0)],
+          ["tags", new Set(["a"])],
+          ["names", ["a"]],
+        ]),
+      ],
       ["an empty map", new Map()],
       ["an empty list", { box: [] }],
     ] as const)("finds nothing in %s", ([, entry]) => {
@@ -437,6 +469,75 @@ describe("readContribution", () => {
         expect(reading.unknown).toHaveLength(count);
       },
     );
+
+    describe("adding a default to it", () => {
+      const kept = object({
+        x: pipe(union([number(), string()]), transform(Number)),
+        z: optional(number()),
+      });
+
+      const whole = { x: 0, y: 0 };
+
+      test.for([
+        ["after", [], [whole]],
+        ["before", [whole], []],
+      ] as const)(
+        "names it when the default, %s its items, holds what they lose, or refuses it",
+        ([, before, after]) => {
+          const readList = createEntryReader(
+            object({
+              list: pipe(
+                array(kept),
+                transform((items) => {
+                  return [...before, ...items, ...after];
+                }),
+              ),
+            }),
+          );
+
+          const entry = { list: [{ x: 1, y: 2 }] };
+
+          expect(readList(entry)).toMatchObject({
+            entries: [expect.anything()],
+            findings: [
+              {
+                kind: "unknown",
+                reason: expect.stringContaining("the field `list`"),
+              },
+            ],
+          });
+
+          expect(readList(entry, ["list"])).toMatchObject({
+            entries: [],
+            findings: [{ kind: "essential" }],
+          });
+        },
+      );
+
+      test.for([
+        ["equals the item losing a part", whole, [{ x: 0, y: 0 }]],
+        ["lacks a field of items kept", { x: 0 }, [{ x: 1, z: 2 }, { x: 2 }]],
+        ["holds every field of items converted", whole, [{ x: "1" }]],
+        [
+          "lacks a field of one kept beside one converted",
+          { x: 0 },
+          [{ x: 1, z: 2 }, { x: "2" }],
+        ],
+      ] as const)("finds nothing when the default %s", ([, added, list]) => {
+        const readList = createEntryReader(
+          object({
+            list: pipe(
+              array(kept),
+              transform((items) => {
+                return [...items, added];
+              }),
+            ),
+          }),
+        );
+
+        expect(readList({ list }).findings).toEqual([]);
+      });
+    });
 
     test("names only what its items lose when it keeps them all", () => {
       expect(

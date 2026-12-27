@@ -437,7 +437,10 @@ describe("a value in a former form", () => {
         former: [
           {
             schema: object({
-              box: object({ x: exactOptional(number()) }),
+              box: object({
+                x: exactOptional(number()),
+                since: exactOptional(date(), new Date(0)),
+              }),
               top: number(),
             }),
             upgrade({
@@ -458,6 +461,7 @@ describe("a value in a former form", () => {
 
     for (const [box, option, size] of [
       [new Map([["x", 1]]), ["box"], 0],
+      [new Map([["since", new Date(1)]]), ["box"], 0],
       [[1], ["box"], 0],
       [new Box(), ["box", "extra"], 1],
     ] as const) {
@@ -505,7 +509,7 @@ describe("a value in a former form", () => {
               items: pipe(
                 array(object({ x: number() })),
                 transform((items) => {
-                  return [...items, { x: 0 }];
+                  return [...items, { x: 0, y: 0 }];
                 }),
               ),
             }),

@@ -1,31 +1,34 @@
 import { isObject } from "@auaust/toolkit/object";
 
+import { holdsValue } from "#versions/forms/utils/holdsValue.ts";
+
 /**
- * Whether an object `input` holds has, in its order, no counterpart in `output`,
- * a list given more items, that by `listOmitted` keeps all its parts.
+ * Whether an object `input` holds may have lost a part in `output`, a list
+ * given more items: none there holds its values, and one, by `listOmitted`,
+ * lacks a part.
  */
 export function omitsItemParts(
   input: readonly unknown[],
   output: readonly unknown[],
   listOmitted: (input: unknown, output: unknown) => readonly unknown[],
 ): boolean {
-  let left = output.filter(isObject);
+  const kept = output.filter(isObject);
 
-  if (left.length === 0) {
-    return false;
-  }
+  let left = kept;
 
-  // @debt an added item holding all that a kept one loses passes for it, hiding the loss
+  // @debt an item left out whole while others are added goes unnamed when what stays holds its fields or it is no object
   for (const item of input.filter(isObject)) {
-    const counterpart = left.findIndex((other) => {
-      return listOmitted(item, other).length === 0;
-    });
+    if (kept.every((other) => listOmitted(item, other).length === 0)) {
+      continue;
+    }
+
+    const counterpart = left.findIndex((other) => holdsValue(other, item));
 
     if (counterpart === -1) {
       return true;
     }
 
-    left = left.slice(counterpart + 1);
+    left = left.toSpliced(counterpart, 1);
   }
 
   return false;

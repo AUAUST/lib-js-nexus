@@ -1,5 +1,6 @@
 taps:
   - {id: MI-5e89e0, at: 2026-12-27T09:55:59Z, note: the hook must also leave subclasses to the ordinary check}
+  - {id: MI-a5df2f, at: 2026-12-27T13:22:37Z, note: "dates, maps and sets needed too; toolkit 0.11.0 has no isEqual"}
 entries:
   - id: MI-575bb5
     subject: closest name search

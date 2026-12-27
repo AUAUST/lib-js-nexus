@@ -103,3 +103,13 @@ entries:
     tried: a probe test printing with console.log
     stopped: nothing printed; appended to a file instead
     created: 2026-12-27T13:04:24Z
+  - id: FR-4f335d
+    subject: Shell guard refusing a whole call for one word
+    tried: long calls holding a zsh word split or a line of equals signs
+    stopped: the hook refused the call before its file edits, so each was sent again reworded
+    created: 2026-12-27T13:22:39Z
+  - id: FR-5abcc3
+    subject: Built module names minified in dist
+    tried: finding a source function by name in dist to log its calls
+    stopped: names are gone; logged from a temporary source build instead
+    created: 2026-12-27T13:22:41Z
