@@ -8,6 +8,7 @@ export {
 } from "#parts/extensions";
 export type {
   Contribution,
+  EntryOf,
   EntryShape,
   ExtensionChoice,
   ExtensionShape,
@@ -20,6 +21,7 @@ export type {
   InstalledPackage,
   Issue,
   Lazy,
+  ListedExtensions,
   ListedOption,
   ListedPackage,
   MissingFact,
@@ -33,6 +35,7 @@ export type {
   Registry,
   SlotChoice,
   SlotDeclaration,
+  SlotOf,
   StatedChoice,
   Upgrade,
   VersionedContribution,
