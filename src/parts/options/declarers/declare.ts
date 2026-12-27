@@ -6,6 +6,7 @@ import { createOptionSchema } from "#parts/options/utils/createOptionSchema.ts";
 import { createRefusal } from "#parts/options/utils/createRefusal.ts";
 import { renderOptionPath } from "#parts/options/utils/renderOptionPath.ts";
 import { resolveDefault } from "#parts/options/utils/resolveDefault.ts";
+import { runAdjustment } from "#parts/options/utils/runAdjustment.ts";
 import { validate } from "#parts/options/utils/validate.ts";
 import type { Declaration, Default } from "#parts/options/ports";
 import type {
@@ -62,6 +63,8 @@ export function declare<
     };
     /**
      * Turns the validated input into the option's value.
+     *
+     * @throws {Error} To refuse the input, whose source the error then names.
      */
     adjust(
       input: InferOutput<Base>,
@@ -179,8 +182,8 @@ export function declare(
       return value;
     }
 
-    // @debt what `adjust`, or a default's `compute`, throws names neither the option nor its source
-    return adjust(
+    return runAdjustment(
+      adjust,
       value,
       () => {
         if (optional === undefined) {

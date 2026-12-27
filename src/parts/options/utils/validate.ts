@@ -3,14 +3,14 @@ import type { GenericSchema } from "valibot";
 import { OptionsError } from "#parts/options/errors/OptionsError.ts";
 import { checkInput } from "#parts/options/utils/checkInput.ts";
 import { createFinding } from "#parts/options/utils/createFinding.ts";
-import { locateOption } from "#parts/options/utils/locateOption.ts";
 import { renderOptionPath } from "#parts/options/utils/renderOptionPath.ts";
 import type { Resolution } from "#parts/options/types";
 
 /**
  * The input of an option as `schema` gives it.
  *
- * @throws {OptionsError} Listing every issue, when `schema` rejects `input`.
+ * @throws {OptionsError} Listing every issue, when `schema` rejects `input`; a
+ * plain error, when nothing tells sources apart.
  */
 export function validate<Value>(
   schema: GenericSchema<Value>,
@@ -19,21 +19,30 @@ export function validate<Value>(
 ): Value {
   const checked = checkInput(schema, input);
 
-  if (!checked.isValid) {
-    throw new OptionsError(
-      renderOptionPath(resolution.path),
-      checked.issues.map(({ path, message }) => {
-        const option = [...resolution.path, ...path];
+  if (checked.isValid) {
+    return checked.value;
+  }
 
-        return createFinding(
-          "invalid",
-          locateOption(resolution, option),
-          option,
-          `is invalid: ${message}`,
-        );
-      }),
+  const { path: root, locate } = resolution;
+
+  const mistakes = checked.issues.map(({ path, message }) => {
+    return { option: [...root, ...path], reason: `is invalid: ${message}` };
+  });
+
+  if (locate === undefined) {
+    const reasons = mistakes.map(({ option, reason }) => {
+      return `- ${renderOptionPath(option)} ${reason}`;
+    });
+
+    throw new Error(
+      `Invalid ${renderOptionPath(root)}:\n${reasons.join("\n")}`,
     );
   }
 
-  return checked.value;
+  throw new OptionsError(
+    renderOptionPath(root),
+    mistakes.map(({ option, reason }) => {
+      return createFinding("invalid", locate(option), option, reason);
+    }),
+  );
 }

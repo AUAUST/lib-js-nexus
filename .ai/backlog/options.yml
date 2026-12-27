@@ -1,0 +1,11 @@
+purpose: Declaring a tool's options and reading them from the sources stating them
+entries:
+  - id: BL-046444
+    title: Former names of an option read by its own readOptions call are ignored without a word
+    sites:
+      - src/parts/options/utils/readOptions.ts
+      - src/parts/options/utils/restoreNames.ts
+    why: no object holds the option, so nothing renames its key; a tool reading its options one by one must do it itself
+    want: such a tool brings former keys to current ones with the notice and the check nexus makes elsewhere
+    done: the first tool renaming a key it reads so has settled whether nexus exports it, against nexus#8 Decision 11
+    created: 2026-12-27T00:38:58Z

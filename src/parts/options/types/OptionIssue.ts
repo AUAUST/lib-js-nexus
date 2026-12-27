@@ -10,4 +10,8 @@ export interface OptionIssue {
    * Whether it refuses the key ending `path` for being unknown.
    */
   readonly isUnknownKey: boolean;
+  /**
+   * Whether a check on the whole value refuses it, its fields being of their type.
+   */
+  readonly isWhole: boolean;
 }

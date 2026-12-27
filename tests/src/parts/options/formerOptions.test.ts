@@ -1,4 +1,6 @@
 import {
+  check,
+  exactOptional,
   integer,
   number,
   object,
@@ -169,6 +171,51 @@ describe("a value in a former form", () => {
       { kind: "invalid", option: ["repositories", "a", "visibility"] },
     ]);
   });
+
+  test.each([
+    undefined,
+    {
+      value: {},
+    },
+  ])(
+    "is not mistaken for a current one refused as a whole, disabled by %o",
+    (disable) => {
+      const range = declare(
+        pipe(
+          strictObject({ from: number(), to: exactOptional(number()) }),
+          check(({ from, to }) => {
+            return to !== undefined && to > from;
+          }, "ends early"),
+        ),
+        {
+          optional: {
+            value: { from: 0, to: 1 },
+          },
+          ...(disable === undefined ? {} : { disable }),
+          former: [
+            {
+              schema: object({ from: number() }),
+              upgrade({ from }: { readonly from: number }) {
+                return {
+                  value: { from, to: from + 1 },
+                };
+              },
+            },
+          ],
+        },
+      );
+
+      expect(read(range, state({ from: 5, to: 1 }))).toMatchObject({
+        input: "refused",
+        findings: [{ kind: "invalid" }],
+      });
+
+      expect(read(range, state({ from: 5, too: 1 }))).toMatchObject({
+        input: { from: 5, to: 6 },
+        findings: [{ kind: "upgraded" }, { kind: "unknown", option: ["too"] }],
+      });
+    },
+  );
 
   test("is refused with the fact its upgrade lacks, named by its path", () => {
     const { input, findings } = read(options, stateEntry({ repository: "a" }));

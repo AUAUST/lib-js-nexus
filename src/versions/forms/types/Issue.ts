@@ -6,4 +6,10 @@ import type { FieldPath } from "#versions/forms/types/FieldPath.ts";
 export interface Issue {
   readonly message: string;
   readonly path?: FieldPath | undefined;
+  /**
+   * Whether it refuses the fields of the value at `path` together, knowing each.
+   *
+   * @default false
+   */
+  readonly isWhole?: boolean | undefined;
 }

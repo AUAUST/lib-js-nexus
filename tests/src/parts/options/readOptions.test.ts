@@ -414,4 +414,29 @@ describe("readOptions", () => {
       return checked.resolve({ a: 1 }, { context: undefined, path: [] });
     }).toThrow(refusal);
   });
+
+  test("names the source of what `adjust` refuses, not of a default's failure", () => {
+    const failure = new RangeError("out of range");
+
+    function fail(): never {
+      throw failure;
+    }
+
+    const adjusted = declare(number(), {
+      optional: { compute: fail, explain: "a failing default" },
+      adjust(input, fallback) {
+        return input > 0 ? fail() : fallback();
+      },
+    });
+
+    const { findings, cause } = refuse(adjusted, state(1));
+
+    expect(findings).toMatchObject([
+      { kind: "invalid", source: "tool.config.ts" },
+    ]);
+
+    expect(cause).toBe(failure);
+
+    expect(() => read(adjusted, state(0))).toThrow(failure);
+  });
 });

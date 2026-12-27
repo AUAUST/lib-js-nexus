@@ -5,9 +5,3 @@ entries:
     why: needs the options entry
     owner: AUAUST/lib-js-engrenage#1435
     created: 2026-12-26T22:54:45Z
-  - id: PD-76f73d
-    subject: review of the options part
-    what: "review and commit what the reviewer of 18b69c2..37912e6 fixes, then the #1435 handoff"
-    why: the reviewer runs
-    owner: "#9"
-    created: 2026-12-26T22:54:45Z

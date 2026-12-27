@@ -1,11 +1,34 @@
 import { getPathKeys } from "#versions/forms/utils/getPathKeys.ts";
-import type { FieldPath, Forms, Reading } from "#versions/forms/types";
+import type { Forms, Reading } from "#versions/forms/types";
 
-function leavesUnknown(reading: Reading<unknown>, refused: FieldPath): boolean {
-  const keys = getPathKeys(refused);
+function startsWith(
+  keys: readonly string[],
+  start: readonly string[],
+): boolean {
+  return start.every((key, index) => keys[index] === key);
+}
 
-  return (reading.unknown ?? []).some((path) => {
-    return getPathKeys(path).every((key, index) => keys[index] === key);
+/**
+ * Whether `reading` ignores a field that the current form knows and refuses,
+ * alone or with the others of the value holding it.
+ */
+function ignoresRefused(
+  reading: Reading<unknown>,
+  current: Reading<unknown>,
+): boolean {
+  const unknown = (current.unknown ?? []).map(getPathKeys);
+
+  return (reading.unknown ?? []).map(getPathKeys).some((ignored) => {
+    return (current.issues ?? []).some(({ path = [], isWhole = false }) => {
+      const refused = getPathKeys(path);
+
+      return (
+        startsWith(refused, ignored) ||
+        (isWhole &&
+          startsWith(ignored, refused) &&
+          !unknown.some((left) => startsWith(ignored, left)))
+      );
+    });
   });
 }
 
@@ -26,20 +49,15 @@ function countUnread(reading: Reading<unknown>): number {
 export function recognise(forms: Forms<unknown>, value: unknown): number {
   const former = forms.former ?? [];
   const current = forms.current.read(value);
-  const refused = (current.issues ?? []).map(({ path = [] }) => path);
 
   let start = former.length;
   let fewest = countUnread(current);
 
-  // @debt a value the current form refuses as a whole, naming no field, can be taken for a former one ignoring a field the current knows
   for (const [age, form] of former.toReversed().entries()) {
     const reading = form.read(value);
     const unread = countUnread(reading);
 
-    if (
-      unread >= fewest ||
-      refused.some((path) => leavesUnknown(reading, path))
-    ) {
+    if (unread >= fewest || ignoresRefused(reading, current)) {
       continue;
     }
 

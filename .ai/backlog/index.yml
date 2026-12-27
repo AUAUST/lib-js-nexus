@@ -1,4 +1,8 @@
 # Generated from the backlog files by every backlog write. Do not edit.
+options:
+  purpose: Declaring a tool's options and reading them from the sources stating them
+  entries:
+    - BL-046444
 structure:
   purpose: Namespaces, domains, and what each part of the library may import or run on
   entries:

@@ -208,7 +208,7 @@ describe("declare", () => {
         context: { max: 3 },
         path: ["n"],
       });
-    }).toThrow("Invalid n");
+    }).toThrow(/^Invalid n:\n- n is invalid/);
   });
 });
 

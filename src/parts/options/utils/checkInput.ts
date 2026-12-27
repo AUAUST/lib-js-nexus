@@ -20,6 +20,15 @@ function isPositionIssue(issue: BaseIssue<unknown>): boolean {
   return isUnknownKeyIssue(issue) && isArray(issue.path?.at(-1)?.input);
 }
 
+function isWholeIssue(issue: BaseIssue<unknown>): boolean {
+  return (
+    issue.kind !== "schema" ||
+    (issue.issues ?? []).some((nested) => {
+      return nested.path === undefined && isWholeIssue(nested);
+    })
+  );
+}
+
 function expandUnionIssue(issue: BaseIssue<unknown>): BaseIssue<unknown>[] {
   const branchIssues: BaseIssue<unknown>[] = [];
 
@@ -70,6 +79,7 @@ export function checkInput<Value>(
             path: (issue.path ?? []).map(({ key }) => String(key)),
             message: issue.message,
             isUnknownKey: isUnknownKeyIssue(issue),
+            isWhole: isWholeIssue(issue),
           };
         }),
       };
