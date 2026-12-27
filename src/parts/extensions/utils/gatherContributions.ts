@@ -1,9 +1,9 @@
 import { map } from "@auaust/toolkit/array";
 import { entries } from "@auaust/toolkit/object";
 
-import { suggestName } from "#parts/extensions/names";
 import { readContributed } from "#parts/extensions/utils/readContributed.ts";
 import { registerEntry } from "#parts/extensions/utils/registerEntry.ts";
+import { suggestName } from "#versions/names";
 import type {
   EntryShape,
   ExtensionShape,

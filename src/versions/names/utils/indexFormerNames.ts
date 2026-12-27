@@ -1,4 +1,4 @@
-import type { NameHolder } from "#parts/extensions/names/types";
+import type { NameHolder } from "#versions/names/types";
 
 /**
  * Indexes the current name of each former one, reporting those a second

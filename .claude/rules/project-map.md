@@ -87,6 +87,7 @@ Effect levels, purest first: `pure` < `printing` < `confined` < `observing` < `e
 | `apis` | Interfaces of the objects the domain creates and hands out, one per module. |  |  | `index`, values `none`, types `named-match` | pure | type-only, public | `src`, `tests`, `tooling` |
 | `tsconfig` | TypeScript configuration of the directory's files. | `tsconfig.json`, `tsconfig.*.json` |  |  |  |  | `src`, `tests`, `tooling` |
 | `schemas` | Validation schemas of options. |  |  | values `named-match`, types `named-match` | confined |  | `src` |
+| `declarers` | Functions creating option declarations. |  |  | values `named-match`, types `named-match` | confined |  | `src` |
 | `testfixtures` | Static test inputs. |  |  |  | pure |  | `tests` |
 | `testdoubles` | Stub, fake and spy factories, each building its double on call. |  |  | values `named-match`, types `named-match` | evaluation confined, invocation effectful |  | `tests` |
 | `testhelpers` | Reusable test helpers. |  |  | values `named-match`, types `named-match` | evaluation confined, invocation effectful |  | `tests` |

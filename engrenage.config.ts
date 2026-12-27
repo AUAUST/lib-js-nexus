@@ -13,7 +13,16 @@ export default defineConfig({
     },
   },
   src: {
-    roles: [schemas()],
+    roles: [
+      schemas(),
+      {
+        name: "declarers",
+        purpose: "Functions creating option declarations.",
+        accepts: "declare*.ts",
+        exports: "named-match",
+        effects: "confined",
+      },
+    ],
     structure: {
       purpose: "The published library, within the Compass.",
       layers: ["versions", "parts"],

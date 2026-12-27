@@ -1,8 +1,8 @@
 import { map } from "@auaust/toolkit/array";
 
 import { resolveChoices } from "#parts/extensions/choices";
-import { indexFormerNames } from "#parts/extensions/names";
 import { resolveReferences } from "#parts/extensions/utils/resolveReferences.ts";
+import { indexFormerNames } from "#versions/names";
 import type {
   DeclaredSlot,
   ExtensionShape,

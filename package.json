@@ -44,6 +44,10 @@
     "#parts/extensions/names/types": "./src/parts/extensions/names/types/index.ts",
     "#parts/extensions/schemas": "./src/parts/extensions/schemas/index.ts",
     "#parts/extensions/types": "./src/parts/extensions/types/index.ts",
+    "#parts/options": "./src/parts/options/index.ts",
+    "#parts/options/apis": "./src/parts/options/apis/index.ts",
+    "#parts/options/ports": "./src/parts/options/ports/index.ts",
+    "#parts/options/types": "./src/parts/options/types/index.ts",
     "#tests/*": "./tests/*",
     "#tooling/*": "./tooling/*",
     "#versions/*": "./src/versions/*",
@@ -51,13 +55,16 @@
     "#versions/contributions/constants": "./src/versions/contributions/constants.ts",
     "#versions/contributions/types": "./src/versions/contributions/types/index.ts",
     "#versions/forms": "./src/versions/forms/index.ts",
-    "#versions/forms/types": "./src/versions/forms/types/index.ts"
+    "#versions/forms/types": "./src/versions/forms/types/index.ts",
+    "#versions/names": "./src/versions/names/index.ts",
+    "#versions/names/types": "./src/versions/names/types/index.ts"
   },
   "exports": {
     ".": "./dist/index.mjs",
     "./config": "./dist/config.mjs",
     "./extensions": "./dist/extensions.mjs",
-    "./extensions/schemas": "./dist/extensions/schemas.mjs"
+    "./extensions/schemas": "./dist/extensions/schemas.mjs",
+    "./options": "./dist/options.mjs"
   },
   "files": [
     "dist",

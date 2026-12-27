@@ -1,15 +1,12 @@
 import type { findingSeverities } from "#versions/contributions/constants";
 import type { FindingKind } from "#versions/contributions/types/FindingKind.ts";
 import type { Package } from "#versions/contributions/types/Package.ts";
+import type { SharedFinding } from "#versions/contributions/types/SharedFinding.ts";
 
 /**
  * Something the user may have to act on in what a package contributes.
  */
-export interface Finding {
-  /**
-   * Identifies the finding from one load to the next, whatever the versions.
-   */
-  readonly key: string;
+export interface Finding extends SharedFinding {
   readonly kind: FindingKind;
   readonly severity: (typeof findingSeverities)[FindingKind];
   readonly place: string;
@@ -31,9 +28,4 @@ export interface Finding {
    * The name of the package to update.
    */
   readonly update: string;
-  readonly reason: string;
-  /**
-   * The whole finding in one sentence, for a host printing it as is.
-   */
-  readonly message: string;
 }

@@ -1,6 +1,6 @@
 import { flatMap, map } from "@auaust/toolkit/array";
 
-import { findClosestName } from "#parts/extensions/names/utils/findClosestName.ts";
+import { findClosestName } from "#versions/names";
 import type { EntryName } from "#parts/extensions/names/types";
 
 /**

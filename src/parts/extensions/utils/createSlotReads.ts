@@ -5,11 +5,11 @@ import {
   createRenamedFinding,
   findClosestEntry,
   findNamedEntries,
-  formatSuggestion,
   readEntryNames,
 } from "#parts/extensions/names";
 import { formatNames } from "#parts/extensions/utils/formatNames.ts";
 import { loadLazy } from "#parts/extensions/utils/loadLazy.ts";
+import { formatSuggestion } from "#versions/names";
 import type { Registry } from "#parts/extensions/apis";
 import type {
   EntryOf,

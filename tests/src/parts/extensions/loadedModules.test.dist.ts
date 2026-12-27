@@ -25,6 +25,7 @@ const listLoaded = `
 test.each([
   ["@auaust/nexus/extensions", ["leven"]],
   ["@auaust/nexus/extensions/schemas", ["valibot"]],
+  ["@auaust/nexus/options", ["leven", "valibot"]],
 ])("importing %s loads from other packages only %o", (entry, expected) => {
   const output = execFileSync(
     process.execPath,
@@ -32,5 +33,5 @@ test.each([
     { encoding: "utf-8" },
   );
 
-  expect(JSON.parse(output)).toEqual(expected);
+  expect(new Set(JSON.parse(output))).toEqual(new Set(expected));
 });

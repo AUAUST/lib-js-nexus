@@ -14,6 +14,10 @@
     "#parts/extensions/names/types",
     "#parts/extensions/schemas",
     "#parts/extensions/types",
+    "#parts/options",
+    "#parts/options/apis",
+    "#parts/options/ports",
+    "#parts/options/types",
     "#tests/*",
     "#tooling/*",
     "#versions/*",
@@ -21,6 +25,8 @@
     "#versions/contributions/constants",
     "#versions/contributions/types",
     "#versions/forms",
-    "#versions/forms/types"
+    "#versions/forms/types",
+    "#versions/names",
+    "#versions/names/types"
   ]
 }

@@ -9,15 +9,14 @@ import {
   createRenamedFinding,
   findClosestEntry,
   findNamedEntries,
-  formatSuggestion,
   readEntryNames,
-  suggestName,
   type EntryNames,
 } from "#parts/extensions/names";
 import { formatNames } from "#parts/extensions/utils/formatNames.ts";
 import { listSlotDeclarations } from "#parts/extensions/utils/listSlotDeclarations.ts";
 import { readContributed } from "#parts/extensions/utils/readContributed.ts";
 import { registerEntry } from "#parts/extensions/utils/registerEntry.ts";
+import { formatSuggestion, suggestName } from "#versions/names";
 import type { ResolvedChoice } from "#parts/extensions/choices/types";
 import type {
   EntryShape,

@@ -1,4 +1,4 @@
-import { suggestName } from "#parts/extensions/names";
+import { suggestName } from "#versions/names";
 import type { ExtensionShape } from "#parts/extensions/types";
 
 /**

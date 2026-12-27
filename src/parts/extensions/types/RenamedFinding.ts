@@ -1,11 +1,9 @@
+import type { SharedFinding } from "#versions/contributions";
+
 /**
  * A former name a config or an extension still writes, read as the current one.
  */
-export interface RenamedFinding {
-  /**
-   * Identifies the finding from one load to the next, whatever the versions.
-   */
-  readonly key: string;
+export interface RenamedFinding extends SharedFinding {
   readonly kind: "renamed";
   readonly severity: "notice";
   /**
@@ -21,9 +19,4 @@ export interface RenamedFinding {
    * The name to write instead.
    */
   readonly current: string;
-  readonly reason: string;
-  /**
-   * The whole finding in one sentence, for a host printing it as is.
-   */
-  readonly message: string;
 }

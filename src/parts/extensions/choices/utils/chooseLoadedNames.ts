@@ -4,8 +4,8 @@ import { entries, keys } from "@auaust/toolkit/object";
 import { everyName } from "#parts/extensions/choices/constants";
 import { readChoice } from "#parts/extensions/choices/utils/readChoice.ts";
 import { refuseChoices } from "#parts/extensions/choices/utils/refuseChoices.ts";
-import { suggestName } from "#parts/extensions/names";
 import { formatNames } from "#parts/extensions/utils/formatNames.ts";
+import { suggestName } from "#versions/names";
 import type {
   OfferedNames,
   StatedChoice,

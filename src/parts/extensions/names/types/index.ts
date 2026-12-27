@@ -2,4 +2,3 @@
 
 export type * from "#parts/extensions/names/types/EntryName.ts";
 export type * from "#parts/extensions/names/types/EntryNames.ts";
-export type * from "#parts/extensions/names/types/NameHolder.ts";

@@ -1,5 +1,5 @@
-import { findClosestName } from "#parts/extensions/names/utils/findClosestName.ts";
-import { formatSuggestion } from "#parts/extensions/names/utils/formatSuggestion.ts";
+import { findClosestName } from "#versions/names/utils/findClosestName.ts";
+import { formatSuggestion } from "#versions/names/utils/formatSuggestion.ts";
 
 /**
  * Ends an error on the unknown `name` with the one of `known` it likely means.

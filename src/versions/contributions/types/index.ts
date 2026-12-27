@@ -9,5 +9,6 @@ export type * from "#versions/contributions/types/FindingKind.ts";
 export type * from "#versions/contributions/types/Observation.ts";
 export type * from "#versions/contributions/types/OpenedContribution.ts";
 export type * from "#versions/contributions/types/Package.ts";
+export type * from "#versions/contributions/types/SharedFinding.ts";
 export type * from "#versions/contributions/types/Version.ts";
 export type * from "#versions/contributions/types/VersionedContribution.ts";

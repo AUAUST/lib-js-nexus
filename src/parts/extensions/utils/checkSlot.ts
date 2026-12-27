@@ -1,9 +1,10 @@
 import { isMethod } from "@auaust/toolkit";
 import { assemble, flatMap, map } from "@auaust/toolkit/array";
 
-import { indexFormerNames, readEntryNames } from "#parts/extensions/names";
+import { readEntryNames } from "#parts/extensions/names";
 import { describeContractError } from "#parts/extensions/utils/describeContractError.ts";
 import { renderFieldPath } from "#versions/forms";
+import { indexFormerNames } from "#versions/names";
 import type {
   DeclaredSlot,
   ExtensionShape,
