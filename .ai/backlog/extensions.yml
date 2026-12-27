@@ -1,0 +1,11 @@
+purpose: Collecting what extensions and packages contribute to a tool, and how slots are declared
+entries:
+  - id: BL-83c533
+    title: A slot declaration does not state which version of its own format it uses
+    sites:
+      - src/parts/extensions/types/VersionedDeclaration.ts
+    why: metalbrain writes one with its copy of nexus, engrenage reads it with another
+    want: a reader tells a newer format from a mistake, naming the package to update
+    leads:
+      - Contributions state theirs in `format`, seen 2026-12-27 in VersionedContribution.ts
+    created: 2026-12-27T20:37:50Z

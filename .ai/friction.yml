@@ -5,6 +5,7 @@ taps:
   - {id: FR-5426f8, at: 2026-12-27T13:47:49Z, note: reading issues with gh}
   - {id: FR-efa1d8, at: 2026-12-27T13:47:52Z, note: zsh = expansion in echo separators}
   - {id: FR-c61aef, at: 2026-12-27T13:54:08Z, note: same grep on a web page}
+  - {id: FR-efa1d8, at: 2026-12-27T19:59:00Z, note: zsh = expansion}
 entries:
   - id: FR-30bcf2
     subject: moving an issue to another repository
@@ -131,3 +132,23 @@ entries:
     tried: grep -oE with .{0,300} on a web page
     stopped: reflex aborts; split sentences with perl first
     created: 2026-12-27T13:47:14Z
+  - id: FR-56d6f9
+    subject: issue ref form of planning issue read
+    tried: gh issue view, then metalbrain#25, the form commits and texts use
+    stopped: the hook refuses the first and the command the second; metalbrain.25 works
+    created: 2026-12-27T19:58:53Z
+  - id: FR-5078e0
+    subject: broad gatherer briefs on the smallest model
+    tried: seven-topic briefs to two haiku gatherers
+    stopped: both returned about half unread; each needed a second, narrower dispatch
+    created: 2026-12-27T20:00:06Z
+  - id: FR-bd1db3
+    subject: npm behavior checks
+    tried: running npm to probe its peer resolution
+    stopped: hook refuses npm; read its source instead
+    created: 2026-12-27T20:13:41Z
+  - id: FR-93ff44
+    subject: Homebrew Node 22 and 26 installs
+    tried: running a probe on Node 22 and 26
+    stopped: missing libsimdjson dylib; ran on Node 24 only
+    created: 2026-12-27T20:13:44Z

@@ -21,3 +21,8 @@ entries:
     happened: one engrenage test failed once; only the count was kept
     expected: the verbose log kept on disk
     created: 2026-12-27T13:04:46Z
+  - id: IL-586851
+    subject: design kept a part its purpose did not need
+    happened: the surface protocol read the caller manifest until the user asked why; naming the functions made it needless
+    expected: each part checked against the goal before proposing it, twice over
+    created: 2026-12-27T20:38:00Z
