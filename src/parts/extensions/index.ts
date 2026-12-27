@@ -12,9 +12,11 @@ export type {
 export type {
   FieldPath,
   Form,
+  FormSource,
   Issue,
   MissingFact,
   Reading,
+  StandardSchemaV1,
   Upgrade,
 } from "#versions/forms";
 export type * from "#parts/extensions/apis";

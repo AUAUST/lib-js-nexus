@@ -12,3 +12,15 @@ entries:
     leads:
       - Engrenage backlog BL-f9a67b and BL-3a05b3 hold the need there (2026-12-27)
     created: 2026-12-26T23:06:21Z
+  - id: BL-d9ba47
+    title: Types inferred from public ones name types no entry exports
+    sites:
+      - src/parts/extensions/entry.ts
+      - src/parts/options/entry.ts
+    why: A tool emitting declarations fails when it narrows a slot declaration or a finding, or spreads a registry
+    want: Every type a public one narrows or spreads to has a public name
+    facts:
+      - "Unexported: BucketSlotDeclaration, HookSlotDeclaration, ListSlotDeclaration, EdgeDeclaration, OwnedDeclaration, RenamedFinding, RegistryFinding, RenamedOptionFinding, ValueFinding. Source: tsc over the built entries, 2026-12-27."
+    leads:
+      - Two types are named Finding, so exporting the contributions one needs another name, seen 2026-12-27 in the built declarations.
+    created: 2026-12-27T03:46:53Z
