@@ -13,8 +13,8 @@ export interface ExtensionShape<
 > extends Renamable {
   readonly name: string;
   /**
-   * The package holding it, named in findings; an owner opening a slot to
-   * packages must state it.
+   * The package holding it, named in findings; an owner opening a slot to packages
+   * states it, or that slot's own.
    */
   readonly package?: Required<Package>;
   readonly title?: string;

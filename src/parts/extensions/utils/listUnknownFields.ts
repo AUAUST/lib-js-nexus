@@ -7,6 +7,7 @@ import type {
   PackageSource,
   SlotDeclaration,
 } from "#parts/extensions/types";
+import type { Package } from "#versions/contributions";
 
 /**
  * The fields of an object, `true` where nothing here knows what a field holds.
@@ -17,7 +18,12 @@ interface KnownFields {
 
 type FieldOf<Shape> = Shape extends unknown ? keyof Shape : never;
 
-const packageFields: Readonly<Record<keyof PackageSource, true>> = {
+const packageFields: Readonly<Record<keyof Package, true>> = {
+  name: true,
+  version: true,
+};
+
+const sourceFields: Readonly<Record<keyof PackageSource, true>> = {
   path: true,
   key: true,
   flags: true,
@@ -41,7 +47,8 @@ const slotFields: Readonly<
   edges: edgeFields,
   nameScope: true,
   loadedNames: true,
-  packages: packageFields,
+  packages: sourceFields,
+  package: packageFields,
   version: true,
   entry: true,
   former: formerFields,

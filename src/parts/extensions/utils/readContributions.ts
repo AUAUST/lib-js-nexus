@@ -133,7 +133,7 @@ export function readContributions<Extension extends ExtensionShape>(
 
       return keepNames(reading.entries, (index) => reading.positions[index]);
     } catch (error) {
-      findings.add(describeContractError(slot, declared.owner, error));
+      findings.add(describeContractError(declared, error));
 
       return [];
     }

@@ -1,7 +1,7 @@
 import type { EdgeDeclaration } from "#parts/extensions/types/EdgeDeclaration.ts";
 import type { EntryShape } from "#parts/extensions/types/EntryShape.ts";
 import type { SlotPolicy } from "#parts/extensions/types/SlotPolicy.ts";
-import type { Contract } from "#versions/contributions";
+import type { Contract, Package } from "#versions/contributions";
 import type { Form } from "#versions/forms";
 
 /**
@@ -10,6 +10,10 @@ import type { Form } from "#versions/forms";
 export interface DeclaredSlot<Extension> {
   readonly slot: string;
   readonly owner: Extension;
+  /**
+   * The package owning its contract, `undefined` when its declaration names none.
+   */
+  readonly package: Package | undefined;
   readonly formerNames: readonly string[];
   readonly policy: SlotPolicy;
   readonly stages: readonly string[] | undefined;

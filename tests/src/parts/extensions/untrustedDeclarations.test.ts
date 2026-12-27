@@ -49,6 +49,16 @@ describe("collectExtensions", () => {
     }).toThrow("tree");
   });
 
+  test("refuses a slot's package without name and version", () => {
+    expect(() => {
+      return collect([
+        own({
+          skills: { package: "@guide/skills" },
+        }),
+      ]);
+    }).toThrow("states a `package` that is no name and version");
+  });
+
   test("states once what makes a slot unreadable", () => {
     let message = "";
 

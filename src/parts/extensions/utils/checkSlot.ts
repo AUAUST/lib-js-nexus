@@ -154,7 +154,7 @@ export function checkSlot<Extension extends ExtensionShape>(
   try {
     validateEntries(slot, items, findings);
   } catch (error) {
-    findings.push(describeContractError(slot.slot, slot.owner, error));
+    findings.push(describeContractError(slot, error));
   }
 
   checkNames(slot, items, findings);

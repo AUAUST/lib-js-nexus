@@ -1,4 +1,12 @@
-import { looseObject, object, optional, strictObject, string } from "valibot";
+import {
+  checkAsync,
+  looseObject,
+  object,
+  optional,
+  pipeAsync,
+  strictObject,
+  string,
+} from "valibot";
 import { describe, expect, test } from "vitest";
 
 import { checkSamples, type ExtensionShape } from "@auaust/nexus/extensions";
@@ -213,6 +221,94 @@ describe("versioned contributions", () => {
     );
 
     expect(findings[2]?.message).toContain('"skils" in its ./agents export');
+  });
+
+  test("name the package owning the slot's contract, stated beside its opener's", () => {
+    const { package: _opener, ...unpackaged } = host;
+
+    const guide = { name: "@guide/skills", version: "2.3.0" };
+
+    const opening = {
+      ...unpackaged,
+      owns: {
+        slots: {
+          skills: { ...host.owns.slots.skills, package: guide },
+        },
+      },
+    };
+
+    const newer = {
+      name: "newer",
+      contributes: {
+        skills: {
+          version: "2.1",
+          entries: [{ name: "a", color: "red" }] as never,
+        },
+      },
+    };
+
+    const registry = collectSkills([opening, newer]);
+
+    expect(registry.findings).toMatchObject([
+      {
+        kind: "unknown",
+        owner: guide,
+        update: "@guide/skills",
+      },
+    ]);
+
+    expect(registry.findings[0]?.message).toContain("@guide/skills 2.3.0");
+    expect(registry.owner("slots", "skills")).toBe(opening);
+
+    expect(
+      checkSamples(opening, "skills", [[], { version: "2.0", entries: [] }]),
+    ).toEqual([]);
+
+    expect(() => collectSkills([opening, refusedPart("part")])).toThrow(
+      expect.objectContaining({
+        findings: [
+          expect.objectContaining({
+            kind: "newer",
+            owner: guide,
+            update: "@guide/skills",
+          }),
+        ],
+      }),
+    );
+
+    expect(
+      collectSkills([opening, refusedPart("part")], {
+        part: { skills: false },
+      }).registered("skills"),
+    ).toEqual([]);
+  });
+
+  test("name the package owning a contract nothing can be read by", () => {
+    const opening = {
+      name: "opener",
+      owns: {
+        slots: {
+          skills: {
+            package: { name: "@guide/skills", version: "2.3.0" },
+            entry: pipeAsync(
+              object({ name: string() }),
+              checkAsync(() => {
+                return true;
+              }),
+            ),
+          },
+        },
+      },
+    } as unknown as SkillExtension;
+
+    const guest = {
+      name: "guest",
+      contributes: { skills: [{ name: "a" }] },
+    };
+
+    expect(() => collectSkills([opening, guest])).toThrow(
+      "@guide/skills 2.3.0",
+    );
   });
 
   test.each<[string, SkillExtension["owns"]]>([

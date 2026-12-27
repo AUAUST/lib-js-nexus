@@ -56,9 +56,39 @@ const entryForm: Form<EntryShape> = {
   },
 };
 
-function createContract(
+type Opening = Pick<DeclaredSlot<ExtensionShape>, "slot" | "owner" | "package">;
+
+function isPackage(value: unknown): boolean {
+  return (
+    isPlainObject(value) &&
+    isString(value["name"]) &&
+    isString(value["version"])
+  );
+}
+
+function readOpening<Extension extends ExtensionShape>(
   slot: string,
-  owner: ExtensionShape,
+  owner: Extension,
+  { package: stated }: SlotDeclaration,
+  findings: string[],
+): Pick<DeclaredSlot<Extension>, "slot" | "owner" | "package"> {
+  const isMalformed = stated !== undefined && !isPackage(stated);
+
+  if (isMalformed) {
+    findings.push(
+      `Slot "${slot}" of ${owner.name} states a \`package\` that is no name and version`,
+    );
+  }
+
+  return {
+    slot,
+    owner,
+    package: isMalformed ? undefined : stated,
+  };
+}
+
+function createContract(
+  { slot, owner, package: contractOwner }: Opening,
   {
     version = firstVersion,
     entry,
@@ -67,7 +97,7 @@ function createContract(
 ): Contract<EntryShape> {
   return {
     place: slot,
-    owner: owner.package ?? { name: owner.name },
+    owner: contractOwner ?? owner.package ?? { name: owner.name },
     version,
     // @debt a declaration read here has lost its entry type, so its form is cast back to give entries
     current: entry === undefined
@@ -89,17 +119,16 @@ function readUnversioned(entry: FormSource<unknown> | undefined): Reader {
 }
 
 function readVersions(
-  slot: string,
-  owner: ExtensionShape,
-  declaration: Parameters<typeof createContract>[2],
+  opening: Opening,
+  declaration: Parameters<typeof createContract>[1],
   findings: string[],
 ): Reader {
-  const contract = createContract(slot, owner, declaration);
+  const contract = createContract(opening, declaration);
 
   try {
     resolveAcceptedRange(contract);
   } catch (error) {
-    findings.push(describeContractError(slot, owner, error));
+    findings.push(describeContractError(opening, error));
   }
 
   return { contract, validator: undefined };
@@ -122,6 +151,8 @@ export function readSlot<Extension extends ExtensionShape>(
       `Slot "${slot}" of ${owner.name} is of kind "${kind}", which this copy of nexus does not know`,
     );
   }
+
+  const opening = readOpening(slot, owner, declaration, findings);
 
   if (declaration.kind === "hook" || declaration.kind === "bucket") {
     if (
@@ -146,15 +177,14 @@ export function readSlot<Extension extends ExtensionShape>(
     }
 
     return {
-      slot,
-      owner,
+      ...opening,
       formerNames: declaration.formerNames ?? [],
       policy: declaration.kind,
       stages: undefined,
       edges: false,
       nameScope: undefined,
       ...(declaration.kind === "bucket"
-        ? readVersions(slot, owner, declaration, findings)
+        ? readVersions(opening, declaration, findings)
         : readUnversioned(declaration.entry)),
     };
   }
@@ -163,7 +193,11 @@ export function readSlot<Extension extends ExtensionShape>(
 
   const takesModules = packages !== undefined && packages.key === undefined;
 
-  if (packages !== undefined && owner.package === undefined) {
+  if (
+    packages !== undefined &&
+    owner.package === undefined &&
+    declaration.package === undefined
+  ) {
     findings.push(
       `Slot "${slot}" of ${owner.name} is open to packages, but its owner states no \`package\` to name in their errors`,
     );
@@ -184,8 +218,7 @@ export function readSlot<Extension extends ExtensionShape>(
   }
 
   return {
-    slot,
-    owner,
+    ...opening,
     formerNames: declaration.formerNames ?? [],
     policy: "list",
     stages,
@@ -193,6 +226,6 @@ export function readSlot<Extension extends ExtensionShape>(
     nameScope,
     ...(takesModules
       ? readUnversioned(entry)
-      : readVersions(slot, owner, declaration, findings)),
+      : readVersions(opening, declaration, findings)),
   };
 }
