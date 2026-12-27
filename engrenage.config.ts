@@ -4,9 +4,6 @@ import { schemas } from "@auaust/engrenage/roles";
 export default defineConfig({
   preset: "library",
   visibility: "private",
-  packageScripts: {
-    exclude: ["ci:publish"],
-  },
   environments: {
     src: {
       execution: { syntax: "2026-11" },

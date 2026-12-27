@@ -25,7 +25,7 @@ export interface ListSlotDeclaration<Entry> extends VersionedDeclaration {
    */
   readonly packages?: PackageSource;
   /**
-   * The entries' current form.
+   * The entries' current form. {@link FormSource} tells which losses go unnamed.
    */
   readonly entry?: FormSource<Entry>;
 }

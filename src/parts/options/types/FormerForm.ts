@@ -6,8 +6,8 @@ import type { FormSource, Upgrade } from "#versions/forms";
  */
 export interface FormerForm<Value = unknown> {
   /**
-   * Reads the value as it was written then, leaving out the keys it does not
-   * know rather than refusing them.
+   * Reads the value as written then, leaving out unknown keys, never refusing
+   * them; {@link FormSource} tells which losses go unnamed.
    */
   readonly schema: FormSource<Value>;
   /**
