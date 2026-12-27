@@ -3,7 +3,7 @@
 ---
 
 - Add the `@auaust/nexus/extensions` entry, collecting what extensions and listed packages contribute to a tool's slots, and what a project takes of each
-- Add the `@auaust/nexus/extensions/schemas` entry, valibot schemas of package names and library choices
+- Add the `@auaust/nexus/extensions/schemas` entry, valibot schemas of package names and library choices; it needs `valibot` installed
 - Add versioned slots to `@auaust/nexus/extensions`: a contribution written for a former version is upgraded or refused with the package to update, and `checkSamples` tests a slot against what packages wrote
 - Add `registry.findings` to `@auaust/nexus/extensions`, listing what to act on, each field nexus does not know in a slot's declaration or its form does not know in a contribution included
 - Add `essential` to the contributions of `@auaust/nexus/extensions`: a contribution is refused when one of the fields it names is unknown or lost

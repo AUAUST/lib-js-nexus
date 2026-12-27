@@ -2,6 +2,9 @@ taps:
   - {id: FR-5426f8, at: 2026-12-27T00:36:06Z, note: reading issues with gh issue view}
   - {id: FR-efa1d8, at: 2026-12-27T09:55:56Z, note: "an unquoted --include glob again, in a grep over two checkouts"}
   - {id: FR-5426f8, at: 2026-12-27T12:43:34Z, note: reading an issue with gh}
+  - {id: FR-5426f8, at: 2026-12-27T13:47:49Z, note: reading issues with gh}
+  - {id: FR-efa1d8, at: 2026-12-27T13:47:52Z, note: zsh = expansion in echo separators}
+  - {id: FR-c61aef, at: 2026-12-27T13:54:08Z, note: same grep on a web page}
 entries:
   - id: FR-30bcf2
     subject: moving an issue to another repository
@@ -123,3 +126,8 @@ entries:
     tried: a word-splitting expansion of a file list
     stopped: the hook refused the whole command; passed each path quoted
     created: 2026-12-27T13:38:57Z
+  - id: FR-c61aef
+    subject: grep complexity limit on bounded repeats
+    tried: grep -oE with .{0,300} on a web page
+    stopped: reflex aborts; split sentences with perl first
+    created: 2026-12-27T13:47:14Z
