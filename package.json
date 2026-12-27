@@ -49,6 +49,13 @@
     "#parts/options/ports": "./src/parts/options/ports/index.ts",
     "#parts/options/types": "./src/parts/options/types/index.ts",
     "#tests/*": "./tests/*",
+    "#tests/samples/badge": "./tests/samples/badge/index.ts",
+    "#tests/samples/badge/constants": "./tests/samples/badge/constants.ts",
+    "#tests/samples/badge/options": "./tests/samples/badge/options/index.ts",
+    "#tests/samples/badge/options/constants": "./tests/samples/badge/options/constants.ts",
+    "#tests/samples/badge/options/types": "./tests/samples/badge/options/types/index.ts",
+    "#tests/samples/badge/page": "./tests/samples/badge/page/index.ts",
+    "#tests/samples/badge/page/types": "./tests/samples/badge/page/types/index.ts",
     "#tooling/*": "./tooling/*",
     "#versions/*": "./src/versions/*",
     "#versions/contributions": "./src/versions/contributions/index.ts",
@@ -94,6 +101,7 @@
     "tsx": "^4.0.0",
     "typescript": "6.0.3",
     "valibot": "^1.6.0",
+    "vite": "^8.4.6",
     "vitest": "^5.0.0"
   },
   "peerDependencies": {

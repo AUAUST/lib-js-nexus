@@ -21,3 +21,8 @@ entries:
     need: tests comparing two thrown errors
     instead: catchFrom in tests/helpers/catchFrom.ts
     created: 2026-12-27T09:11:41Z
+  - id: MI-164061
+    subject: expression source of a value holding functions
+    need: writing option values, functions included, into a generated module
+    instead: own recursion in tests/samples/badge/operations/renderValue.ts
+    created: 2026-12-27T10:36:26Z

@@ -1,0 +1,21 @@
+purpose: Finding, loading and refreshing the config file of a tool.
+entries:
+  - id: BL-c66cbc
+    title: A long-lived tool cannot tell which files to watch for its config
+    sites:
+      - tests/samples/badge/factories/createBadgePlugin.ts
+      - src/parts/config/apis/ConfigLoader.ts
+    why: A config file may come, change or go while the tool runs; the sample restates the naming rule to know when to refresh
+    want: The loader tells whether a changed file is one its lookup would read
+    facts:
+      - "load names the file it found, never the places it looked in. Source: src/parts/config/apis/ConfigLoader.ts at d62029d"
+    created: 2026-12-27T10:36:17Z
+  - id: BL-76661b
+    title: An edit to a module the config imports reaches a running tool only by restarting it
+    sites:
+      - src/parts/config/apis/ConfigLoader.ts
+    why: A development server lives through many edits, and nothing tells it that such a restart is due
+    want: The edit takes effect on refresh, or the loader names the imported modules so the tool can restart
+    facts:
+      - "refresh reads only the config file afresh; what it imports keeps its content until the process restarts. Source: ConfigLoader.ts at d62029d"
+    created: 2026-12-27T10:36:19Z

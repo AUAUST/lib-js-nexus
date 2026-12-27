@@ -31,6 +31,24 @@ export default defineConfig({
   tests: {
     structure: {
       purpose: "Behavior tests of the library, run against source and build.",
+      namespaces: {
+        samples: {
+          purpose: "Tools of shapes nexus claims to serve, each written as an outside package would, on the parts it takes.",
+          domains: {
+            badge: {
+              purpose: "A Vite plugin showing a badge in the page, configured by its host, a config file and the page.",
+              domains: {
+                options: {
+                  purpose: "The badge's options, declared once for the server and the page.",
+                },
+                page: {
+                  purpose: "The part shipped to the browser: what the badge says there.",
+                },
+              },
+            },
+          },
+        },
+      },
     },
     mirror: true,
   },

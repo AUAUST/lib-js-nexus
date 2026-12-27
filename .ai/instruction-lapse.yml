@@ -4,3 +4,13 @@ entries:
     happened: printed whole source, test and rule files, about 80k characters over four calls
     expected: searches and line ranges for the next edit only
     created: 2026-12-27T04:28:47Z
+  - id: IL-b44063
+    subject: issue read through gh
+    happened: ran gh issue view, refused by a hook
+    expected: issues read through pnpm metalbrain planning issue
+    created: 2026-12-27T10:36:28Z
+  - id: IL-512e83
+    subject: unbounded command output
+    happened: printed whole source directories past the output limit, several times
+    expected: output bounded to the relevant excerpts
+    created: 2026-12-27T10:36:30Z
