@@ -10,6 +10,8 @@ import {
   type ExtensionShape,
 } from "@auaust/nexus/extensions";
 
+import { catchFrom } from "#tests/helpers/catchFrom.ts";
+
 interface TestExtension extends ExtensionShape<
   Readonly<Record<string, EntryShape>>
 > {}
@@ -60,20 +62,16 @@ describe("collectExtensions", () => {
   });
 
   test("states once what makes a slot unreadable", () => {
-    let message = "";
-
-    try {
-      collect([
+    const error = catchFrom(() => {
+      return collect([
         own({
           skills: { version: "two" },
         }),
         contribute({ skills: [{ name: "a" }] }),
       ]);
-    } catch (error) {
-      message = String(error);
-    }
+    });
 
-    expect(message.match(/cannot be read/gu)).toHaveLength(1);
+    expect(String(error).match(/cannot be read/gu)).toHaveLength(1);
   });
 
   test("names an entry two slots share by each slot's scope", () => {

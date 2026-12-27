@@ -28,10 +28,12 @@ export class OptionsError extends Error {
 
   public static [Symbol.hasInstance](value: unknown): value is OptionsError {
     return (
-      value instanceof Error &&
-      value.name === "OptionsError" &&
-      "findings" in value &&
-      isArray(value.findings)
+      super[Symbol.hasInstance](value) ||
+      (this === OptionsError &&
+        value instanceof Error &&
+        value.name === "OptionsError" &&
+        "findings" in value &&
+        isArray(value.findings))
     );
   }
 }

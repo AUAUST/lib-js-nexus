@@ -143,6 +143,17 @@ describe("declare", () => {
       .toBeUnknown();
   });
 
+  test("takes the types a reference states, whichever its target", () => {
+    const reference = declareReference<boolean, boolean, { readonly a: 1 }>(
+      () => declare(boolean()),
+    );
+
+    expectTypeOf(reference.resolve)
+      .parameter(1)
+      .toHaveProperty("context")
+      .toEqualTypeOf<{ readonly a: 1 }>();
+  });
+
   test("widens an empty default to the option's own type", () => {
     const labels = declare(record(string(), number()), {
       optional: {

@@ -56,7 +56,10 @@ const entryForm: Form<EntryShape> = {
   },
 };
 
-type Opening = Pick<DeclaredSlot<ExtensionShape>, "slot" | "owner" | "package">;
+type Opening<Extension extends ExtensionShape = ExtensionShape> = Pick<
+  DeclaredSlot<Extension>,
+  "slot" | "owner" | "package"
+>;
 
 function isPackage(value: unknown): boolean {
   return (
@@ -71,7 +74,7 @@ function readOpening<Extension extends ExtensionShape>(
   owner: Extension,
   { package: stated }: SlotDeclaration,
   findings: string[],
-): Pick<DeclaredSlot<Extension>, "slot" | "owner" | "package"> {
+): Opening<Extension> {
   const isMalformed = stated !== undefined && !isPackage(stated);
 
   if (isMalformed) {

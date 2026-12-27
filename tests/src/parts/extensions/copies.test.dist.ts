@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 
 import * as installed from "@auaust/nexus/extensions";
 
+import { catchFrom } from "#tests/helpers/catchFrom.ts";
 import { collectSkills } from "#tests/helpers/collectSkills.ts";
 import { installOtherCopy } from "#tests/helpers/installOtherCopy.ts";
 import { listGuestPackage } from "#tests/helpers/listGuestPackage.ts";
@@ -90,11 +91,7 @@ async function collectFrom(copy: Copy) {
 }
 
 function refuse(extensions: readonly SkillExtension[]): unknown {
-  try {
-    collectSkills(extensions);
-  } catch (error) {
-    return error;
-  }
+  return catchFrom(() => collectSkills(extensions));
 }
 
 test("collects extensions made through another copy as its own", async () => {

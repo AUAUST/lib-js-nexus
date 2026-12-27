@@ -1,5 +1,6 @@
 taps:
   - {id: FR-5426f8, at: 2026-12-27T00:36:06Z, note: reading issues with gh issue view}
+  - {id: FR-efa1d8, at: 2026-12-27T09:55:56Z, note: "an unquoted --include glob again, in a grep over two checkouts"}
 entries:
   - id: FR-30bcf2
     subject: moving an issue to another repository

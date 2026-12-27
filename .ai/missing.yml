@@ -1,3 +1,5 @@
+taps:
+  - {id: MI-5e89e0, at: 2026-12-27T09:55:59Z, note: the hook must also leave subclasses to the ordinary check}
 entries:
   - id: MI-575bb5
     subject: closest name search
@@ -17,5 +19,5 @@ entries:
   - id: MI-ee3f54
     subject: returning what a call throws
     need: tests comparing two thrown errors
-    instead: catchFrom in tests/src/parts/options/copies.test.dist.ts
+    instead: catchFrom in tests/helpers/catchFrom.ts
     created: 2026-12-27T09:11:41Z

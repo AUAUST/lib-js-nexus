@@ -16,6 +16,8 @@ import {
   type OptionSource,
 } from "@auaust/nexus/options";
 
+import { catchFrom } from "#tests/helpers/catchFrom.ts";
+
 function state(value: unknown, name = "tool.config.ts"): OptionSource {
   return {
     name,
@@ -54,17 +56,13 @@ function read<Input, Output>(
 }
 
 function catchRefusal(run: () => unknown): OptionsError {
-  try {
-    run();
-  } catch (error) {
-    if (error instanceof OptionsError) {
-      return error;
-    }
+  const error = catchFrom(run);
 
-    throw error;
+  if (error instanceof OptionsError) {
+    return error;
   }
 
-  throw new Error("Nothing was refused");
+  throw new Error("Nothing was refused", { cause: error });
 }
 
 function refuse(
@@ -658,6 +656,23 @@ describe("the reading of an entry", () => {
       // @ts-expect-error -- the object declares no such entry
       reading.entry("tol");
     }).toThrow("root.build.tol is no declared option");
+  });
+});
+
+describe("OptionsError", () => {
+  class ToolError extends OptionsError {}
+
+  test("is told from the classes a tool derives from it", () => {
+    expect(new OptionsError("options", [])).not.toBeInstanceOf(ToolError);
+  });
+
+  test("holds an instance of a derived class under any name", () => {
+    const error = new ToolError("options", []);
+
+    Object.defineProperty(error, "name", { value: "ToolError" });
+
+    expect(error).toBeInstanceOf(ToolError);
+    expect(error).toBeInstanceOf(OptionsError);
   });
 });
 

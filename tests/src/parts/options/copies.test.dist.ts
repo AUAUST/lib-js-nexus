@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 
 import * as installed from "@auaust/nexus/options";
 
+import { catchFrom } from "#tests/helpers/catchFrom.ts";
 import { installOtherCopy } from "#tests/helpers/installOtherCopy.ts";
 import { ownCopy } from "#tests/helpers/ownCopy.ts";
 
@@ -21,14 +22,6 @@ function state(value: unknown): installed.ReadingOptions {
     ],
     report() {},
   };
-}
-
-function catchFrom(run: () => unknown): unknown {
-  try {
-    run();
-  } catch (error) {
-    return error;
-  }
 }
 
 test("reads a declaration made through another installed copy", async () => {

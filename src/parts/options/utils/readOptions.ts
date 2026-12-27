@@ -11,9 +11,10 @@ import { mergeLayers } from "#parts/options/utils/mergeLayers.ts";
 import { traceOrigin } from "#parts/options/utils/traceOrigin.ts";
 import { upgradeSources } from "#parts/options/utils/upgradeSources.ts";
 import { renderPackage } from "#versions/contributions";
-import type { OptionReading } from "#parts/options/apis";
+import type { ObjectReading, OptionReading } from "#parts/options/apis";
 import type { Declaration } from "#parts/options/ports";
 import type {
+  DeclarationEntries,
   Finding,
   NestedDeclaration,
   OptionPath,
@@ -49,7 +50,7 @@ export function readOptions<Input, Output, Context>(
 export function readOptions(
   declaration: Declaration<unknown, unknown, never>,
   { owner, path: root = [], sources: written, report }: ReadingOptions,
-): OptionReading<unknown, unknown, never> {
+): ObjectReading<DeclarationEntries, unknown, unknown, never> {
   const { schema } = declaration;
   const merge = getMerge(declaration);
 

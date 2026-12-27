@@ -21,7 +21,11 @@ export function declareReference<
   Input,
   Output,
   Context,
-  Target extends Declaration<Input, Output, Context>,
+  Target extends Declaration<Input, Output, Context> = Declaration<
+    Input,
+    Output,
+    Context
+  >,
 >(
   target: () => Declaration<Input, Output, Context> & Target,
   options: Pick<VersionedOption, "formerNames"> = {},
