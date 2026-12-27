@@ -1,5 +1,4 @@
-import { getOwn } from "@auaust/toolkit/object";
-
+import { getMemberDeclaration } from "#parts/options/utils/getMemberDeclaration.ts";
 import { getMerge } from "#parts/options/utils/getMerge.ts";
 import type { LayerMerge } from "#parts/options/types";
 
@@ -9,21 +8,17 @@ import type { LayerMerge } from "#parts/options/types";
  */
 export function getMemberMerge(merge: LayerMerge, key: string): LayerMerge {
   switch (merge.kind) {
-    case "object": {
-      return getMerge(getOwn(merge.entries, key));
-    }
-    case "record": {
-      return getMerge(merge.value);
-    }
     case "tree": {
       return merge;
     }
     case "reference": {
       return getMemberMerge(getMerge(merge.target()), key);
     }
+    case "object":
+    case "record":
     case "list":
     case "replace": {
-      return { kind: "replace" };
+      return getMerge(getMemberDeclaration(merge, key));
     }
   }
 }

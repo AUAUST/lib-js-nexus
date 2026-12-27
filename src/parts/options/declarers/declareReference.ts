@@ -5,6 +5,7 @@ import { freeze } from "@auaust/toolkit/object";
 import type { Declaration } from "#parts/options/ports";
 import type {
   LayerMerge,
+  ReferenceDeclaration,
   Resolution,
   VersionedOption,
 } from "#parts/options/types";
@@ -16,10 +17,15 @@ import type {
  *
  * @stable
  */
-export function declareReference<Input, Output, Context>(
-  target: () => Declaration<Input, Output, Context>,
+export function declareReference<
+  Input,
+  Output,
+  Context,
+  Target extends Declaration<Input, Output, Context>,
+>(
+  target: () => Declaration<Input, Output, Context> & Target,
   options: Pick<VersionedOption, "formerNames"> = {},
-): Declaration<Input, Output, Context> {
+): ReferenceDeclaration<Target, Input, Output, Context> {
   function resolve(input: unknown, resolution: Resolution<Context>): Output {
     return target().resolve(input, resolution);
   }
@@ -30,6 +36,7 @@ export function declareReference<Input, Output, Context>(
   };
 
   return freeze({
+    target,
     schema: lazy((): GenericSchema<Input> => target().schema),
     merge,
     formerNames: options.formerNames,

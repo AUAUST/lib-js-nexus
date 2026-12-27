@@ -13,7 +13,9 @@ export { listOptionSchema } from "#parts/options/schemas/listOptionSchema.ts";
 // @end
 
 export { checkSamples } from "#parts/options/utils/checkSamples.ts";
+export { describeDefault } from "#parts/options/utils/describeDefault.ts";
 export { readOptions } from "#parts/options/utils/readOptions.ts";
+export { renderOptionPath } from "#parts/options/utils/renderOptionPath.ts";
 export { resolveListOption } from "#parts/options/utils/resolveListOption.ts";
 export { unset } from "#parts/options/utils/unset.ts";
 export type { Package } from "#versions/contributions";

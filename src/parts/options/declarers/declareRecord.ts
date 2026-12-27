@@ -12,6 +12,7 @@ import type { Declaration, Default } from "#parts/options/ports";
 import type {
   Description,
   LayerMerge,
+  RecordDeclaration,
   Resolution,
   VersionedOption,
 } from "#parts/options/types";
@@ -31,9 +32,14 @@ export function declareRecord<
   Output,
   Context,
   Fallback extends Readonly<Record<string, Input>> = never,
+  Member extends Declaration<Input, Output, Context> = Declaration<
+    Input,
+    Output,
+    Context
+  >,
 >(
   key: GenericSchema<string>,
-  value: Declaration<Input, Output, Context>,
+  value: Declaration<Input, Output, Context> & Member,
   options?: VersionedOption & {
     /**
      * Describes the option in its schema.
@@ -51,7 +57,8 @@ export function declareRecord<
       name: string,
     ): void;
   },
-): Declaration<
+): RecordDeclaration<
+  Member,
   | Readonly<Record<string, Input>>
   | ([NoInfer<Fallback>] extends [never] ? never : undefined),
   Readonly<Record<string, Output>>,
@@ -68,7 +75,12 @@ export function declareRecord(
       name: string,
     ): void;
   } = {},
-): Declaration<unknown, unknown, unknown> {
+): RecordDeclaration<
+  Declaration<unknown, unknown, unknown>,
+  unknown,
+  unknown,
+  unknown
+> {
   const { optional, assertResolved } = options;
 
   const schema = createOptionSchema(record(key, value.schema), {
@@ -113,6 +125,7 @@ export function declareRecord(
   };
 
   return freeze({
+    member: value,
     schema,
     merge,
     former: options.former,

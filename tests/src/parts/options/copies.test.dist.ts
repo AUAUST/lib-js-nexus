@@ -70,7 +70,7 @@ test("reads a declaration made through another installed copy", async () => {
 
   expect(input).toEqual({ retries: 3 });
 
-  const { resolve: resolveOptions } = installed.readOptions(options, {
+  const { resolve: resolveOptions, entry } = installed.readOptions(options, {
     owner: {
       name: "tool",
     },
@@ -89,4 +89,6 @@ test("reads a declaration made through another installed copy", async () => {
   expect(resolveOptions(undefined)).toEqual({
     size: { width: 3, height: 2 },
   });
+
+  expect(entry("size").resolve(undefined)).toEqual({ width: 3, height: 2 });
 });

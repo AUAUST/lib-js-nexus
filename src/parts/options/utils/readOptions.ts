@@ -1,6 +1,7 @@
 import { OptionsError } from "#parts/options/errors/OptionsError.ts";
 import { checkInput } from "#parts/options/utils/checkInput.ts";
 import { createFinding } from "#parts/options/utils/createFinding.ts";
+import { createReading } from "#parts/options/utils/createReading.ts";
 import { findMistakes } from "#parts/options/utils/findMistakes.ts";
 import { getMerge } from "#parts/options/utils/getMerge.ts";
 import { isUnderPath } from "#parts/options/utils/isUnderPath.ts";
@@ -9,13 +10,15 @@ import { listUnstated } from "#parts/options/utils/listUnstated.ts";
 import { mergeLayers } from "#parts/options/utils/mergeLayers.ts";
 import { traceOrigin } from "#parts/options/utils/traceOrigin.ts";
 import { upgradeSources } from "#parts/options/utils/upgradeSources.ts";
-import { renderPackage, type Package } from "#versions/contributions";
+import { renderPackage } from "#versions/contributions";
 import type { OptionReading } from "#parts/options/apis";
 import type { Declaration } from "#parts/options/ports";
 import type {
   Finding,
+  NestedDeclaration,
   OptionPath,
-  OptionSource,
+  ReadingOf,
+  ReadingOptions,
   SourcedValue,
 } from "#parts/options/types";
 
@@ -27,34 +30,26 @@ import type {
  * be upgraded, and each missing one, with its option and source.
  * @stable
  */
+export function readOptions<Source extends NestedDeclaration>(
+  declaration: Source,
+  options: ReadingOptions,
+): ReadingOf<Source>;
+/**
+ * Reads an option from every source giving it a value, each brought first to the
+ * option's current names and forms.
+ *
+ * @throws {OptionsError} Listing each value that counts and is invalid or cannot
+ * be upgraded, and each missing one, with its option and source.
+ * @stable
+ */
 export function readOptions<Input, Output, Context>(
   declaration: Declaration<Input, Output, Context>,
-  {
-    owner,
-    path: root = [],
-    sources: written,
-    report,
-  }: {
-    /**
-     * The tool whose options they are, as errors name it.
-     */
-    owner: Package;
-    /**
-     * Where the option stands among the tool's, for messages.
-     *
-     * @default []
-     */
-    path?: OptionPath;
-    /**
-     * What gives the option a value, highest precedence first.
-     */
-    sources: readonly OptionSource[];
-    /**
-     * Receives each warning and notice once, those met at resolving included.
-     */
-    report(this: void, finding: Finding): void;
-  },
-): OptionReading<Input, Output, Context> {
+  options: ReadingOptions,
+): OptionReading<Input, Output, Context>;
+export function readOptions(
+  declaration: Declaration<unknown, unknown, never>,
+  { owner, path: root = [], sources: written, report }: ReadingOptions,
+): OptionReading<unknown, unknown, never> {
   const { schema } = declaration;
   const merge = getMerge(declaration);
 
@@ -179,19 +174,15 @@ export function readOptions<Input, Output, Context>(
     root,
   );
 
-  function resolve(context: Context): Output {
-    return declaration.resolve(input, {
-      context,
+  return createReading(
+    declaration,
+    input,
+    {
       path: root,
       unstated,
       locate,
       report: reportOnce,
-    });
-  }
-
-  return {
-    input,
-    resolve,
+    },
     origin,
-  };
+  );
 }

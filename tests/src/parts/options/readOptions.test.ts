@@ -1,13 +1,16 @@
-import { any, array, number, picklist, string } from "valibot";
-import { describe, expect, test } from "vitest";
+import { any, array, maxValue, number, picklist, pipe, string } from "valibot";
+import { describe, expect, expectTypeOf, test } from "vitest";
 
 import {
   declare,
   declareList,
   declareObject,
   declareRecord,
+  declareReference,
+  describeDefault,
   OptionsError,
   readOptions,
+  renderOptionPath,
   type Declaration,
   type Finding,
   type OptionSource,
@@ -50,12 +53,9 @@ function read<Input, Output>(
   };
 }
 
-function refuse(
-  declaration: Declaration<unknown, unknown, unknown>,
-  ...sources: readonly OptionSource[]
-): OptionsError {
+function catchRefusal(run: () => unknown): OptionsError {
   try {
-    read(declaration, ...sources);
+    run();
   } catch (error) {
     if (error instanceof OptionsError) {
       return error;
@@ -64,7 +64,14 @@ function refuse(
     throw error;
   }
 
-  throw new Error("The options were read");
+  throw new Error("Nothing was refused");
+}
+
+function refuse(
+  declaration: Declaration<unknown, unknown, unknown>,
+  ...sources: readonly OptionSource[]
+): OptionsError {
+  return catchRefusal(() => read(declaration, ...sources));
 }
 
 const optionalNumber = declare(number(), {
@@ -438,5 +445,229 @@ describe("readOptions", () => {
     expect(cause).toBe(failure);
 
     expect(() => read(adjusted, state(0))).toThrow(failure);
+  });
+});
+
+describe("the reading of an entry", () => {
+  const directory = declare(string(), {
+    formerNames: ["dir"],
+    optional: {
+      explain: "the tool's directory",
+      compute({ tool }: { readonly tool: string }) {
+        return `dist/${tool}`;
+      },
+    },
+  });
+
+  const target = declareObject({
+    directory,
+    entries: list,
+    level: declare(number(), {
+      schema({ highest }: { readonly highest: number }) {
+        return pipe(number(), maxValue(highest));
+      },
+      optional: { value: 0 },
+    }),
+    size: defaulted,
+  });
+
+  const build = declareObject(
+    {
+      tool: declare(string()),
+      targets: declareRecord(
+        string(),
+        declareReference(() => target),
+        {
+          optional: {
+            value: {},
+          },
+        },
+      ),
+    },
+    {
+      optional: {
+        value: { tool: "declared" },
+      },
+      assert() {
+        throw new Error("The whole was checked");
+      },
+    },
+  );
+
+  function readBuild(...sources: readonly OptionSource[]) {
+    const findings: Finding[] = [];
+
+    const reading = readOptions(declareObject({ build }), {
+      owner: { name: "@host/tool", version: "5.2.0" },
+      path: ["root"],
+      sources,
+      report(finding) {
+        findings.push(finding);
+      },
+    }).entry("build");
+
+    return { reading, findings };
+  }
+
+  function stateTarget(value: unknown): OptionSource {
+    return state({
+      build: {
+        tool: "stated",
+        targets: { "a.b": value },
+      },
+    });
+  }
+
+  test("resolves with a context of its own, at any depth", () => {
+    const { reading } = readBuild(stateTarget({}));
+
+    const nested = reading.entry("targets").entry("a.b").entry("directory");
+
+    expectTypeOf(nested.resolve)
+      .parameter(0)
+      .toEqualTypeOf<{ readonly tool: string }>();
+
+    expectTypeOf(nested.input).toEqualTypeOf<string | undefined>();
+
+    expect(reading.entry("tool").resolve(undefined)).toBe("stated");
+    expect(nested.resolve({ tool: "x" })).toBe("dist/x");
+  });
+
+  test("reads what the sources state under a former name", () => {
+    const { reading } = readBuild(stateTarget({ dir: "out" }));
+
+    const {
+      input,
+      origin,
+    } = reading.entry("targets").entry("a.b").entry("directory");
+
+    expect(input).toBe("out");
+
+    expect(origin([])).toEqual({
+      kind: "statement",
+      source: "tool.config.ts",
+    });
+  });
+
+  test("lays its own default under default sources, not statements", () => {
+    function resolveSize(...sources: readonly OptionSource[]) {
+      return readBuild(...sources)
+        .reading.entry("targets")
+        .entry("a.b")
+        .entry("size")
+        .resolve(undefined);
+    }
+
+    const supplied = supply({
+      build: {
+        targets: {
+          "a.b": {
+            size: { a: 2 },
+          },
+        },
+      },
+    });
+
+    expect(resolveSize(stateTarget({}), supplied)).toEqual({ a: 2, b: [1] });
+
+    expect(
+      resolveSize(
+        stateTarget({
+          size: {},
+        }),
+        supplied,
+      ),
+    ).toEqual({
+      a: 2,
+      b: [],
+    });
+  });
+
+  test("names the option and source of what it refuses", () => {
+    const { reading } = readBuild(
+      stateTarget({}),
+      supply({
+        build: {
+          targets: {
+            "a.b": { level: 5 },
+          },
+        },
+      }),
+    );
+
+    const level = reading.entry("targets").entry("a.b").entry("level");
+
+    expect(level.resolve({ highest: 9 })).toBe(5);
+
+    expect(
+      catchRefusal(() => level.resolve({ highest: 3 })).findings,
+    ).toMatchObject([
+      {
+        source: "preset",
+        option: ["root", "build", "targets", "a.b", "level"],
+      },
+    ]);
+  });
+
+  test("warns once, whichever reading resolves it", () => {
+    const { reading, findings } = readBuild(
+      stateTarget({
+        entries: { exclude: "x" },
+      }),
+    );
+
+    const member = reading.entry("targets").entry("a.b");
+
+    member.resolve({ tool: "x", highest: 1 });
+    member.entry("entries").resolve(undefined);
+    reading.entry("targets").entry("a.b").entry("entries").resolve(undefined);
+
+    expect(findings).toMatchObject([
+      {
+        kind: "unmatched",
+        source: "tool.config.ts",
+        option: ["root", "build", "targets", "a.b", "entries"],
+      },
+    ]);
+  });
+
+  test("resolves without the options above it when no source sets it", () => {
+    const { reading } = readBuild(state({}));
+    const tool = reading.entry("tool");
+
+    expect(tool.input).toBeUndefined();
+    expect(tool.origin([])).toEqual({ kind: "declaration" });
+
+    expect(catchRefusal(() => tool.resolve(undefined)).findings).toMatchObject([
+      { source: "tool.config.ts", option: ["root", "build", "tool"] },
+    ]);
+
+    expect(
+      reading
+        .entry("targets")
+        .entry("absent")
+        .entry("directory")
+        .resolve({ tool: "x" }),
+    ).toBe("dist/x");
+  });
+
+  test("is refused for an entry the object does not declare", () => {
+    const { reading } = readBuild(state({}));
+
+    expect(() => {
+      // @ts-expect-error -- the object declares no such entry
+      reading.entry("tol");
+    }).toThrow("root.build.tol is no declared option");
+  });
+});
+
+describe("the words of a message", () => {
+  test("are those nexus uses for a path and a default", () => {
+    expect(renderOptionPath(["build", "tool"])).toBe("build.tool");
+    expect(describeDefault({ value: ["a", "b"] })).toBe("`a`, `b`");
+
+    expect(describeDefault({ explain: "computed", compute: () => 1 })).toBe(
+      "computed",
+    );
   });
 });

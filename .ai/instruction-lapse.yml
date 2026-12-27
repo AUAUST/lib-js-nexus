@@ -1,0 +1,6 @@
+entries:
+  - id: IL-eb666b
+    subject: unbounded command output
+    happened: printed whole source, test and rule files, about 80k characters over four calls
+    expected: searches and line ranges for the next edit only
+    created: 2026-12-27T04:28:47Z

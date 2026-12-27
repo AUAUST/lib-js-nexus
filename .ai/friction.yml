@@ -71,3 +71,8 @@ entries:
     tried: echo ====== between printed sections
     stopped: hook refused it; dropped the separator
     created: 2026-12-27T00:35:16Z
+  - id: FR-efa1d8
+    subject: zsh expansion of unquoted words
+    tried: an echo separator of equals signs; an unquoted --include glob
+    stopped: refused by hook, then no match; quoted and reran
+    created: 2026-12-27T04:28:46Z
