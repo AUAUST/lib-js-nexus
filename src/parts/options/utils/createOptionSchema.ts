@@ -10,8 +10,9 @@ import {
 import { assemble } from "@auaust/toolkit/array";
 
 import { describeDefault } from "#parts/options/utils/describeDefault.ts";
+import { requireCombinable } from "#parts/options/utils/requireCombinable.ts";
 import type { Default } from "#parts/options/ports";
-import type { Description } from "#parts/options/types";
+import type { Description, LayerMerge } from "#parts/options/types";
 
 /**
  * Wraps `core` into an option's schema, its description ending with the
@@ -36,6 +37,10 @@ export function createOptionSchema(
      * Whether the schema accepts `false`, disabling the option.
      */
     disabled: boolean;
+    /**
+     * How the option's sources combine, which sets the objects it accepts.
+     */
+    merge: LayerMerge["kind"];
   },
 ): GenericSchema {
   const lines = assemble(
@@ -45,7 +50,10 @@ export function createOptionSchema(
     ],
   );
 
-  const flagged = options.disabled ? union([literal(false), core]) : core;
+  const flagged = requireCombinable(
+    options.disabled ? union([literal(false), core]) : core,
+    options.merge,
+  );
 
   const described = lines.length === 0
     ? flagged

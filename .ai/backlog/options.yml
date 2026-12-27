@@ -9,15 +9,6 @@ entries:
     want: such a tool brings former keys to current ones with the notice and the check nexus makes elsewhere
     done: the first tool renaming a key it reads so has settled whether nexus exports it, against nexus#8 Decision 11
     created: 2026-12-27T00:38:58Z
-  - id: BL-e11943
-    title: A function given as an option reaches the page only if it is self-contained
-    sites:
-      - tests/samples/badge/operations/renderValue.ts
-    why: The sample sends each function by its source; a method or one using an outer variable passes the check, then fails in the page
-    want: Decide whether nexus refuses such a function naming its source, or leaves it to the tool
-    facts:
-      - "The source of a shorthand method is no expression, and an outer variable is undefined in the page. Source: both evaluated in Node, 2026-12-27"
-    created: 2026-12-27T10:36:20Z
   - id: BL-93ad4a
     title: The options entry weighs 12 kB compressed in a page
     sites:
@@ -36,12 +27,23 @@ entries:
     why: InputOf requires every required option, though another source may state it; the sample wraps it in Partial, which stops at the first level
     want: A type of an input given in part, at any depth
     created: 2026-12-27T10:36:23Z
-  - id: BL-3b1f02
-    title: A class instance given as options hides the sources below it without a word
+  - id: BL-0bf552
+    title: A former form's object schema drops what an object that is not plain holds, without a word
     sites:
-      - src/parts/options/utils/mergeLayers.ts
-    why: A host program may pass one; the object check accepts it, the merge takes it whole
-    want: It combines as a plain object does, or is refused
+      - src/versions/forms/utils/listOmittedFields.ts
+      - src/parts/options/utils/nameRebuilt.ts
+    why: Omitted fields are listed between plain objects alone; options guard only the places their current form declares as an object
+    want: A Map or instance under a former key is refused or named; slot entries, sharing the function, are weighed with it
     facts:
-      - "With an instance above a config file stating b, b takes its declared default and no finding names it. Source: readOptions run on dist, 2026-12-27"
-    created: 2026-12-27T10:36:24Z
+      - "listOmittedFields returns no field when input or output is not plain. Source: read at 8f73b7f"
+    created: 2026-12-27T12:12:44Z
+  - id: BL-2dd843
+    title: Values below an overridden invalid one are dropped without a word
+    sites:
+      - src/parts/options/utils/takeObjects.ts
+      - src/parts/options/utils/judgeStanding.ts
+    why: Merging stops at the first layer that is no plain object, even one only warned about as overridden
+    want: The lower values combine, or are named as hidden; an option disabled by false still hides them
+    facts:
+      - "With {a: 1} above a text above {b: 3}, b takes its default and only the text is named. Source: readOptions run, 2026-12-27"
+    created: 2026-12-27T12:13:10Z

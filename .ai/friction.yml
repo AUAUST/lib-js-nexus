@@ -87,3 +87,8 @@ entries:
     tried: stating purposes of test sample directories in .namespace.json and .domain.json
     stopped: engrenage ignores every metafile of a mirrored tests environment; stated them in tests.structure instead
     created: 2026-12-27T10:36:27Z
+  - id: FR-d3a50a
+    subject: patching the minified build to log calls
+    tried: matching the source form of a callback in dist/options.mjs
+    stopped: the bundler renames custom; two suite runs logged nothing until the pattern matched the minified form
+    created: 2026-12-27T12:12:45Z

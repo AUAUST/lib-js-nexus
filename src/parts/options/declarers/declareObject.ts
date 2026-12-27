@@ -130,6 +130,7 @@ export function declareObject(
       fallback: optional === true ? undefined : optional,
       optional: optional !== undefined,
       disabled: disable !== undefined,
+      merge: "object",
     },
   );
 

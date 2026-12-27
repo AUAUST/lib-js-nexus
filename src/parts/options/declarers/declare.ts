@@ -144,7 +144,15 @@ export function declare(
     ): unknown;
   } = {},
 ): Declaration<unknown, unknown, unknown> {
-  const { schema: narrow, optional, disable, adjust } = options;
+  const {
+    schema: narrow,
+    optional,
+    disable,
+    adjust,
+    merge = { kind: "replace" },
+    former,
+    formerNames,
+  } = options;
 
   function create(core: GenericSchema) {
     return createOptionSchema(core, {
@@ -152,6 +160,7 @@ export function declare(
       fallback: optional,
       optional: optional !== undefined,
       disabled: disable !== undefined,
+      merge: merge.kind,
     });
   }
 
@@ -195,8 +204,6 @@ export function declare(
       resolution,
     );
   }
-
-  const { merge = { kind: "replace" }, former, formerNames } = options;
 
   return freeze({
     schema: create(base),

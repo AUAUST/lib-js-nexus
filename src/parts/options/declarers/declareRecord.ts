@@ -88,6 +88,7 @@ export function declareRecord(
     fallback: optional,
     optional: optional !== undefined,
     disabled: false,
+    merge: "record",
   });
 
   function resolve(input: unknown, resolution: Resolution<unknown>): unknown {

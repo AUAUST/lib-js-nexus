@@ -1,3 +1,5 @@
+import { runInNewContext } from "node:vm";
+
 import { any, array, maxValue, number, picklist, pipe, string } from "valibot";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
@@ -17,6 +19,8 @@ import {
 } from "@auaust/nexus/options";
 
 import { catchFrom } from "#tests/helpers/catchFrom.ts";
+
+import * as helpers from "#tests/helpers/catchFrom.ts";
 
 function state(value: unknown, name = "tool.config.ts"): OptionSource {
   return {
@@ -229,6 +233,135 @@ describe("readOptions", () => {
         option: ["a"],
       },
     ]);
+  });
+
+  describe("given an object that is not plain", () => {
+    class Stated {
+      readonly a = 1;
+    }
+
+    const nested = declareObject({
+      record: declareRecord(
+        string(),
+        declareReference(() => defaulted),
+        {
+          optional: {
+            value: {},
+          },
+        },
+      ),
+      list,
+    });
+
+    const managed = declare(any(), {
+      merge: { kind: "list" },
+    });
+
+    const disabled = declareObject(
+      {
+        a: optionalNumber,
+      },
+      {
+        disable: {
+          value: {},
+        },
+      },
+    );
+
+    test.for([
+      ["an instance as an object", defaulted, new Stated(), "Stated"],
+      ["an array as an object", defaulted, [], "Array"],
+      ["a module as an object", defaulted, helpers, "another object"],
+      ["an instance as one to disable", disabled, new Stated(), "Stated"],
+      [
+        "a map as a record",
+        repositories.entries.repositories,
+        new Map(),
+        "Map",
+      ],
+      ["an array as a record", repositories.entries.repositories, [], "Array"],
+      ["a map as a list adjustment", list, new Map(), "Map"],
+      ["a date as an author's own list", managed, new Date(0), "Date"],
+    ] as const)("refuses %s", ([, declaration, value, received]) => {
+      const reason = `is invalid: Invalid type: Expected a plain object but received ${received}`;
+
+      expect(refuse(declaration, state(value)).findings).toMatchObject([
+        {
+          kind: "invalid",
+          source: "tool.config.ts",
+          option: [],
+          reason,
+        },
+      ]);
+
+      expect(
+        refuse(declaration, state(value), supply({})).findings,
+      ).toMatchObject([
+        {
+          kind: "invalid",
+          source: "tool.config.ts",
+          reason,
+        },
+      ]);
+    });
+
+    test("names each at its depth, or warns when overridden", () => {
+      const value = {
+        record: { x: new Stated() },
+        list: new Map(),
+      };
+
+      expect(
+        refuse(nested, supply({ list: "a" }), state(value)).findings,
+      ).toMatchObject([{ source: "tool.config.ts", option: ["record", "x"] }]);
+
+      const { findings, value: resolved } = read(
+        nested,
+        state({
+          record: {
+            x: { a: 2 },
+          },
+          list: "a",
+        }),
+        supply(value),
+      );
+
+      expect(resolved).toEqual({
+        record: {
+          x: { a: 2, b: [] },
+        },
+        list: ["a"],
+      });
+
+      expect(findings).toMatchObject([
+        {
+          kind: "overridden",
+          source: "preset",
+          option: ["record", "x"],
+        },
+        {
+          kind: "overridden",
+          source: "preset",
+          option: ["list"],
+        },
+      ]);
+    });
+
+    test("combines those of another realm or without a prototype", () => {
+      const { value } = read(
+        defaulted,
+        state(runInNewContext("({ a: 2 })")),
+        supply(Object.assign(Object.create(null), { b: [3] })),
+      );
+
+      expect(value).toEqual({ a: 2, b: [3] });
+    });
+
+    test("leaves to its own schema a value replaced whole", () => {
+      const value = new Stated();
+
+      expect(read(declare(any()), state(value)).value).toBe(value);
+    });
   });
 
   test("reads an object whose parts come from several sources", () => {

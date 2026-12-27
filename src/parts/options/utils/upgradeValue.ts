@@ -5,6 +5,7 @@ import { entries, getOwn, keys, record } from "@auaust/toolkit/object";
 import { createFinding } from "#parts/options/utils/createFinding.ts";
 import { getMerge } from "#parts/options/utils/getMerge.ts";
 import { isUnderPath } from "#parts/options/utils/isUnderPath.ts";
+import { nameRebuilt } from "#parts/options/utils/nameRebuilt.ts";
 import { readCurrentForm } from "#parts/options/utils/readCurrentForm.ts";
 import { restoreNames } from "#parts/options/utils/restoreNames.ts";
 import {
@@ -257,10 +258,12 @@ export function upgradeValue(
     });
   }
 
+  const current = readStrictly(value);
+
   const start = recognise(
     {
-      current: { read: readStrictly },
-      former: resolveForms(() => {}),
+      current: { read: () => current },
+      former: resolveForms(() => {}).map((form) => nameRebuilt(form, current)),
     },
     value,
   );
@@ -315,10 +318,10 @@ export function upgradeValue(
     };
   }
 
-  const { value: current, findings, refused } = outcome.value;
+  const { value: read, findings, refused } = outcome.value;
 
   return {
-    value: current,
+    value: read,
     findings: [
       createFinding(
         "upgraded",

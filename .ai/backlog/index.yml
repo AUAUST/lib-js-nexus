@@ -8,10 +8,10 @@ options:
   purpose: Declaring a tool's options and reading them from the sources stating them
   entries:
     - BL-046444
-    - BL-e11943
     - BL-93ad4a
     - BL-060fe3
-    - BL-3b1f02
+    - BL-0bf552
+    - BL-2dd843
 structure:
   purpose: Namespaces, domains, and what each part of the library may import or run on
   entries:

@@ -1,5 +1,6 @@
 import {
   check,
+  date,
   exactOptional,
   integer,
   number,
@@ -334,6 +335,46 @@ describe("a value in a former form", () => {
 
     expect(read(loose, state({ merging: "opus" })).input).toEqual({
       reviewing: "opus",
+    });
+  });
+
+  test("may be an object that is not plain, unless read as a plain one", () => {
+    const schedule = declareObject(
+      {
+        at: declare(number()),
+      },
+      {
+        former: [
+          {
+            schema: object({ time: exactOptional(number()) }),
+            upgrade({ time = 0 }: { readonly time?: number }) {
+              return {
+                value: { at: time },
+              };
+            },
+          },
+          {
+            schema: date(),
+            upgrade(written: Date) {
+              return {
+                value: { at: written.getTime() },
+              };
+            },
+          },
+        ],
+      },
+    );
+
+    expect(read(schedule, state(new Date(5))).input).toEqual({ at: 5 });
+
+    expect(read(schedule, state(new Map([["at", 5]])))).toMatchObject({
+      input: "refused",
+      findings: [
+        {
+          kind: "invalid",
+          reason: expect.stringContaining("received Map"),
+        },
+      ],
     });
   });
 
