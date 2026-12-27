@@ -1,6 +1,6 @@
 {
   "name": "@auaust/nexus",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Options, config files and extensions for any tool, each kept working while the packages around it change version.",
   "repository": {
     "type": "git",
