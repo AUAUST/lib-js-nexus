@@ -10,8 +10,8 @@ export interface EntryShape extends Renamable {
    * given beside it.
    */
   readonly formerNames?: readonly string[];
-  readonly name?: string;
-  readonly stage?: string;
-  readonly reads?: readonly string[];
-  readonly produces?: readonly string[];
+  readonly name?: string | undefined;
+  readonly stage?: string | undefined;
+  readonly reads?: readonly string[] | undefined;
+  readonly produces?: readonly string[] | undefined;
 }
