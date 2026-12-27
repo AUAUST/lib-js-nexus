@@ -23,6 +23,7 @@ export type {
   FormSource,
   InputOf,
   Issue,
+  ListAdjustment,
   ListOption,
   ListWarnings,
   ManagedListOption,
