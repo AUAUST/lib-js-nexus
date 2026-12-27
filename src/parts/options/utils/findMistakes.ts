@@ -16,35 +16,63 @@ import type {
   Standing,
 } from "#parts/options/types";
 
-function isSameOption(combined: OptionIssue, own: OptionIssue): boolean {
+/**
+ * An issue with the whole value it was found in.
+ */
+interface LocatedIssue {
+  readonly issue: OptionIssue;
+  readonly value: unknown;
+}
+
+function isSameOption(combined: OptionPath, own: OptionPath): boolean {
+  return combined.length === own.length && isUnderPath(combined, own);
+}
+
+/**
+ * Whether both refuse unknown keys of one object, of which a schema names
+ * only the first.
+ */
+function isSameObject(combined: OptionIssue, own: OptionIssue): boolean {
   return (
-    combined.path.length === own.path.length &&
-    isUnderPath(combined.path, own.path)
+    combined.isUnknownKey &&
+    own.isUnknownKey &&
+    isSameOption(combined.path.slice(0, -1), own.path.slice(0, -1))
   );
 }
 
 /**
- * Whether two issues concern one item, which combining sources moves in its list.
+ * Whether two issues concern one item, which combining sources moves in its list,
+ * out of the adjustment adding it included.
  */
-function isSameItem(combined: OptionIssue, own: OptionIssue): boolean {
+function isSameItem(combined: LocatedIssue, own: LocatedIssue): boolean {
   return (
-    combined.message === own.message &&
-    isUnderPath(combined.path, own.path.slice(0, -1))
+    isUnderPath(combined.issue.path, own.issue.path.slice(0, -2)) &&
+    Object.is(
+      getAtPath(combined.value, combined.issue.path),
+      getAtPath(own.value, own.issue.path),
+    )
   );
 }
 
 function isCausedBy(
-  combined: OptionIssue,
-  own: OptionIssue,
+  combined: LocatedIssue,
+  own: LocatedIssue,
   standing: Standing,
 ): boolean {
+  const isSame = isSameOption(combined.issue.path, own.issue.path);
+
   switch (standing) {
     case "whole": {
-      return isSameOption(combined, own);
+      return isSame || isSameObject(combined.issue, own.issue);
     }
+
     case "combined": {
-      return isSameItem(combined, own);
+      return (
+        combined.issue.message === own.issue.message &&
+        (isSame || isSameItem(combined, own))
+      );
     }
+
     case "absent":
     case "hidden": {
       return false;
@@ -100,7 +128,11 @@ export function findMistakes(
       }
 
       const caused = refused.filter((other) => {
-        return isCausedBy(other, issue, standing);
+        return isCausedBy(
+          { issue: other, value: combined },
+          { issue, value },
+          standing,
+        );
       });
 
       for (const other of caused) {
@@ -115,12 +147,12 @@ export function findMistakes(
 
   const others = refused
     .filter((issue) => !explained.has(issue))
-    .map(({ path, message }) => {
+    .map(({ path, message, isUnknownKey }) => {
       return createFinding(
         "invalid",
         locate(path),
         [...root, ...path],
-        getAtPath(combined, path) === undefined
+        !isUnknownKey && getAtPath(combined, path) === undefined
           ? "is required"
           : `is invalid: ${message}`,
       );

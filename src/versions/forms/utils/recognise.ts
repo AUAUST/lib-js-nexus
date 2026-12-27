@@ -31,6 +31,7 @@ export function recognise(forms: Forms<unknown>, value: unknown): number {
   let start = former.length;
   let fewest = countUnread(current);
 
+  // @debt a value the current form refuses as a whole, naming no field, can be taken for a former one ignoring a field the current knows
   for (const [age, form] of former.toReversed().entries()) {
     const reading = form.read(value);
     const unread = countUnread(reading);

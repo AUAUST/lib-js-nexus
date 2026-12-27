@@ -5,7 +5,20 @@ import {
   type IssuePathItem,
 } from "valibot";
 
+import { isArray } from "@auaust/toolkit";
+
 import type { OptionIssue } from "#parts/options/types";
+
+function isUnknownKeyIssue(issue: BaseIssue<unknown>): boolean {
+  return issue.type === "strict_object" && issue.expected === "never";
+}
+
+/**
+ * Whether it refuses the position of a list for being no key of an object.
+ */
+function isPositionIssue(issue: BaseIssue<unknown>): boolean {
+  return isUnknownKeyIssue(issue) && isArray(issue.path?.at(-1)?.input);
+}
 
 function expandUnionIssue(issue: BaseIssue<unknown>): BaseIssue<unknown>[] {
   const branchIssues: BaseIssue<unknown>[] = [];
@@ -31,7 +44,9 @@ function expandUnionIssue(issue: BaseIssue<unknown>): BaseIssue<unknown>[] {
     );
   }
 
-  return branchIssues.length === 0 ? [issue] : branchIssues;
+  const telling = branchIssues.filter((nested) => !isPositionIssue(nested));
+
+  return telling.length === 0 ? [issue] : telling;
 }
 
 /**
@@ -54,9 +69,7 @@ export function checkInput<Value>(
           return {
             path: (issue.path ?? []).map(({ key }) => String(key)),
             message: issue.message,
-            isUnknownKey: (
-              issue.type === "strict_object" && issue.expected === "never"
-            ),
+            isUnknownKey: isUnknownKeyIssue(issue),
           };
         }),
       };

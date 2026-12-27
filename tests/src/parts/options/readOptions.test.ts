@@ -300,6 +300,37 @@ describe("readOptions", () => {
     );
   });
 
+  test("names the source of an item it adds to the list below", () => {
+    const { findings } = refuse(
+      declareObject({ list }),
+      state({
+        list: { append: [1] },
+      }),
+      supply({
+        list: ["a"],
+      }),
+    );
+
+    expect(findings).toMatchObject([
+      { source: "tool.config.ts", option: ["list", "append", "0"] },
+    ]);
+  });
+
+  test("lists the unknown options of each source, one left undefined included", () => {
+    const options = declareObject({ a: optionalNumber });
+
+    const both = refuse(options, state({ other: 1 }), supply({ typo: 2 }));
+
+    expect(both.findings).toMatchObject([
+      { source: "tool.config.ts", option: ["other"] },
+      { source: "preset", option: ["typo"] },
+    ]);
+
+    expect(refuse(options, state({ typo: undefined })).message).toContain(
+      'Unknown key "typo"',
+    );
+  });
+
   test("names in messages where the option stands", () => {
     expect(() => {
       return readOptions(declare(number()), {

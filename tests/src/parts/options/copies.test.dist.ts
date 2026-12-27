@@ -1,7 +1,7 @@
 import { cpSync, symlinkSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-import { number } from "valibot";
+import { number, string } from "valibot";
 import { expect, test } from "vitest";
 
 import * as installed from "@auaust/nexus/options";
@@ -39,6 +39,36 @@ test("reads a declaration made through another installed copy", async () => {
       },
     ),
   });
+
+  const retries = other.declare(number(), {
+    formerNames: ["attempts"],
+    former: [
+      {
+        schema: string(),
+        upgrade: (written: string) => {
+          return { value: Number(written) };
+        },
+      },
+    ],
+  });
+
+  const renamed = other.declareObject({ retries });
+
+  const { input } = installed.readOptions(renamed, {
+    owner: {
+      name: "tool",
+    },
+    sources: [
+      {
+        name: "tool.config.ts",
+        kind: "statement",
+        value: { attempts: "3" },
+      },
+    ],
+    report() {},
+  });
+
+  expect(input).toEqual({ retries: 3 });
 
   const { resolve: resolveOptions } = installed.readOptions(options, {
     owner: {

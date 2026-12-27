@@ -179,6 +179,7 @@ export function declare(
       return value;
     }
 
+    // @debt what `adjust`, or a default's `compute`, throws names neither the option nor its source
     return adjust(
       value,
       () => {

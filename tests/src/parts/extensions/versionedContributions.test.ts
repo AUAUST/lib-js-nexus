@@ -1,24 +1,13 @@
 import { looseObject, object, optional, strictObject, string } from "valibot";
 import { describe, expect, test } from "vitest";
 
-import {
-  checkSamples,
-  collectExtensions,
-  loadListedPackage,
-  type EntryShape,
-  type ExtensionChoice,
-  type ExtensionShape,
-} from "@auaust/nexus/extensions";
+import { checkSamples, type ExtensionShape } from "@auaust/nexus/extensions";
+
+import { collectSkills } from "#tests/helpers/collectSkills.ts";
+import { listGuestPackage } from "#tests/helpers/listGuestPackage.ts";
+import type { SkillExtension } from "#tests/helpers/SkillExtension.ts";
 
 const versionedHook = { kind: "hook", version: "2.0" } as const;
-
-interface Skill extends EntryShape {
-  readonly group?: string | undefined;
-}
-
-interface TestExtension extends ExtensionShape<
-  Readonly<Record<string, Skill>>
-> {}
 
 const upgradeSkill = ({ title }: { readonly title: string }) => {
   return title === "secret"
@@ -47,44 +36,9 @@ const host = {
       },
     },
   },
-} satisfies TestExtension;
+} satisfies SkillExtension;
 
-function collect(
-  extensions: readonly TestExtension[],
-  choices: Readonly<Record<string, ExtensionChoice>> = {},
-) {
-  return collectExtensions<TestExtension>(extensions, {
-    isActive: () => true,
-    choices: new Map(
-      Object.entries(choices).map(([name, choice]) => {
-        return [name, { statement: `extensions["${name}"]`, choice }];
-      }),
-    ),
-  });
-}
-
-function list(agents: Readonly<Record<string, unknown>>) {
-  return loadListedPackage("@guest/skills", {
-    find: () => {
-      return Promise.resolve({
-        version: "1.4.0",
-        root: "file:///project/node_modules/@guest/skills/",
-        locate: () => {
-          return Promise.resolve({
-            package: "@guest/skills",
-            specifier: "@guest/skills/agents",
-            load: () => agents,
-          });
-        },
-      });
-    },
-    source: "host.config.ts",
-    extensions: [host],
-    statement: undefined,
-  });
-}
-
-function refusedPart(name: string): TestExtension {
+function refusedPart(name: string): SkillExtension {
   return {
     name,
     package: {
@@ -125,15 +79,17 @@ describe("versioned contributions", () => {
       },
     };
 
-    expect(() => collect([throwing, guest])).toThrow(
+    expect(() => collectSkills([throwing, guest])).toThrow(
       /entry 1 is refused, its upgrade failing: no such group\. Update @host\/tool\.\n.*entry 2 is refused/u,
     );
   });
 
   test("reach the tool in the current form, from a package or an extension", async () => {
-    const listed = await list({ skills: [{ title: "planning" }] });
+    const listed = await listGuestPackage(host, {
+      skills: [{ title: "planning" }],
+    });
 
-    const registry = collect([
+    const registry = collectSkills([
       host,
       listed,
       {
@@ -164,7 +120,7 @@ describe("versioned contributions", () => {
   test("are refused together, naming each extension of one package", () => {
     const extensions = [host, refusedPart("parts/a"), refusedPart("parts/b")];
 
-    expect(() => collect(extensions)).toThrow(
+    expect(() => collectSkills(extensions)).toThrow(
       expect.objectContaining({
         message: [
           "Invalid extensions:",
@@ -178,7 +134,7 @@ describe("versioned contributions", () => {
       }),
     );
 
-    const registry = collect(extensions, {
+    const registry = collectSkills(extensions, {
       "parts/a": false,
       "parts/b": { skills: false },
     });
@@ -188,7 +144,7 @@ describe("versioned contributions", () => {
   });
 
   test("are chosen by the name and scope of their current form", () => {
-    const registry = collect(
+    const registry = collectSkills(
       [
         host,
         {
@@ -215,7 +171,7 @@ describe("versioned contributions", () => {
   });
 
   test("warn once of each thing nothing reads, a declaration's field included", async () => {
-    const listed = await list({
+    const listed = await listGuestPackage(host, {
       skils: [],
       skills: {
         version: "2.0",
@@ -241,7 +197,7 @@ describe("versioned contributions", () => {
       },
     };
 
-    const { findings } = collect([newer, listed]);
+    const { findings } = collectSkills([newer, listed]);
 
     expect(findings.map(({ kind, severity }) => [kind, severity])).toEqual([
       ["undeclared", "warning"],
@@ -259,7 +215,7 @@ describe("versioned contributions", () => {
     expect(findings[2]?.message).toContain('"skils" in its ./agents export');
   });
 
-  test.each<[string, TestExtension["owns"]]>([
+  test.each<[string, SkillExtension["owns"]]>([
     [
       "a hook's functions cannot carry",
       {
@@ -298,7 +254,7 @@ describe("versioned contributions", () => {
       },
     ],
   ])("refuse a declaration when %s", (message, owns = {}) => {
-    expect(() => collect([{ name: "owner", owns }])).toThrow(message);
+    expect(() => collectSkills([{ name: "owner", owns }])).toThrow(message);
   });
 });
 

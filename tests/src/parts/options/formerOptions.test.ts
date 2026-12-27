@@ -321,6 +321,21 @@ describe("a value in a former form", () => {
         main,
       });
     }
+
+    const { findings } = read(
+      owned,
+      state({
+        org: "o",
+        main: { repository: "open/a", visiblity: "private" },
+      }),
+    );
+
+    expect(findings).toContainEqual(
+      expect.objectContaining({
+        kind: "unknown",
+        option: ["main", "visiblity"],
+      }),
+    );
   });
 });
 
@@ -349,6 +364,20 @@ describe("a former name", () => {
         option: ["repositories"],
       },
     ]);
+  });
+
+  test("is read beside the current one left undefined", () => {
+    const { input } = read(
+      options,
+      state({
+        repos: { a: false },
+        repositories: undefined,
+      }),
+    );
+
+    expect(input).toEqual({
+      repositories: { a: false },
+    });
   });
 
   test("is refused beside the current one in one source, not in two", () => {

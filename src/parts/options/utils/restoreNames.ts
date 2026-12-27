@@ -31,7 +31,7 @@ export function restoreNames(
     const name = currentNames.get(key);
 
     if (name === undefined) {
-      return [[key, member] as const];
+      return stated.has(key) ? [] : [[key, member] as const];
     }
 
     if (member === undefined) {

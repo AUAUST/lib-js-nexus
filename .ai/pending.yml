@@ -1,19 +1,13 @@
 entries:
   - id: PD-42dec2
     subject: "handoff of engrenage #1435"
-    what: 'resume prompt for engrenage once #8 and #9 land, naming its backlog entries BL-23985a, BL-98b3c9, BL-cee1cd, BL-7ad663, section 2 of .ai/reports/analyser-options.md and "Adoption" of worker-versions-names.md and worker-names.md'
+    what: 'resume prompt for engrenage once the options review is committed: backlog entries BL-23985a, BL-98b3c9, BL-cee1cd, BL-7ad663, section 2 of analyser-options.md, "Adoption" of worker-versions-names.md, worker-names.md, worker-options.md and worker-former-options.md'
     why: needs the options entry
     owner: AUAUST/lib-js-engrenage#1435
     created: 2026-12-26T22:54:45Z
   - id: PD-76f73d
-    subject: "options part, nexus #9"
-    what: "once #9 is committed, a boundary review of 18b69c2..HEAD with what PD-7a88ea holds, then the #1435 handoff"
-    why: "#9 is being built"
+    subject: review of the options part
+    what: "review and commit what the reviewer of 18b69c2..37912e6 fixes, then the #1435 handoff"
+    why: the reviewer runs
     owner: "#9"
     created: 2026-12-26T22:54:45Z
-  - id: PD-7a88ea
-    subject: review left of the registry
-    what: "have the next boundary review also match the Tests cases of #3, #4 and #5, read the tests of src/parts/extensions and src/versions, and simplify"
-    why: the reviewer of 721afa6..efea9fb stopped at its limit
-    owner: "#9"
-    created: 2026-12-27T00:02:42Z

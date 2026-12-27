@@ -21,6 +21,7 @@ import {
 import { suggestName } from "#versions/names";
 import type { Declaration } from "#parts/options/ports";
 import type {
+  Finding,
   LayerMerge,
   OptionPath,
   UpgradedValue,
@@ -76,12 +77,13 @@ function upgradeMembers(
 }
 
 /**
- * The form `form` states, reading a value as written or, where that reads more
- * of it, with its members brought to their current form.
+ * `form` reading a value as written or, where that reads more of it, with its
+ * members brought to their current form, then given to `take`.
  */
 function acceptUpgradedMembers(
   form: FormerForm<unknown>,
   bringMembers: (value: unknown) => UpgradedValue,
+  take: (members: UpgradedValue) => void,
 ): FormerForm<unknown> {
   return {
     ...form,
@@ -92,7 +94,8 @@ function acceptUpgradedMembers(
         return asWritten;
       }
 
-      const upgraded = form.read(bringMembers(value).value);
+      const members = bringMembers(value);
+      const upgraded = form.read(members.value);
 
       const readsMore = (
         upgraded.issues === undefined &&
@@ -100,7 +103,13 @@ function acceptUpgradedMembers(
           (upgraded.unknown ?? []).length < (asWritten.unknown ?? []).length)
       );
 
-      return readsMore ? upgraded : asWritten;
+      if (!readsMore) {
+        return asWritten;
+      }
+
+      take(members);
+
+      return upgraded;
     },
   };
 }
@@ -236,19 +245,22 @@ export function upgradeValue(
     return { ...reading, unknown: [...undeclared, ...nested] };
   }
 
-  const forms = former.map((form) => {
-    return acceptUpgradedMembers(
-      resolveFormerForm(form.schema, (carried, at) => {
-        return form.upgrade(carried, at);
-      }),
-      bringMembers,
-    );
-  });
+  function resolveForms(take: (members: UpgradedValue) => void) {
+    return former.map((form) => {
+      return acceptUpgradedMembers(
+        resolveFormerForm(form.schema, (carried, at) => {
+          return form.upgrade(carried, at);
+        }),
+        bringMembers,
+        take,
+      );
+    });
+  }
 
   const start = recognise(
     {
       current: { read: readStrictly },
-      former: forms,
+      former: resolveForms(() => {}),
     },
     value,
   );
@@ -256,6 +268,8 @@ export function upgradeValue(
   if (start === former.length) {
     return written;
   }
+
+  const taken: Finding[] = [];
 
   const outcome = readFrom<UpgradedValue>(
     {
@@ -272,7 +286,13 @@ export function upgradeValue(
             : reading;
         },
       },
-      former: forms,
+      former: resolveForms((members) => {
+        taken.push(
+          ...members.findings.filter(({ kind }) => {
+            return kind !== "stopped" && kind !== "misupgraded";
+          }),
+        );
+      }),
     },
     start,
     value,
@@ -286,7 +306,11 @@ export function upgradeValue(
 
     return {
       value,
-      findings: [createFinding(kind, source, path, reason), ...unread],
+      findings: [
+        createFinding(kind, source, path, reason),
+        ...taken,
+        ...unread,
+      ],
       refused: [path],
     };
   }
@@ -302,6 +326,7 @@ export function upgradeValue(
         path,
         "is written in a former form, read through its upgrade",
       ),
+      ...taken,
       ...unread,
       ...findings,
     ],

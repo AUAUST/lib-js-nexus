@@ -1,3 +1,5 @@
+taps:
+  - {id: FR-5426f8, at: 2026-12-27T00:36:06Z, note: reading issues with gh issue view}
 entries:
   - id: FR-30bcf2
     subject: moving an issue to another repository
@@ -64,3 +66,8 @@ entries:
     tried: returning [] or one message array from a flatMap callback
     stopped: the rule reports it without naming the return concerned; moved the callback body to a function
     created: 2026-12-27T00:27:12Z
+  - id: FR-453474
+    subject: zsh expands a word starting with =
+    tried: echo ====== between printed sections
+    stopped: hook refused it; dropped the separator
+    created: 2026-12-27T00:35:16Z

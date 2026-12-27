@@ -1,21 +1,11 @@
 import { object, optional, string } from "valibot";
 import { describe, expect, test } from "vitest";
 
-import {
-  collectExtensions,
-  loadListedPackage,
-  type EntryShape,
-  type ExtensionChoice,
-  type ExtensionShape,
-} from "@auaust/nexus/extensions";
+import type { ExtensionChoice } from "@auaust/nexus/extensions";
 
-interface Skill extends EntryShape {
-  readonly group?: string | undefined;
-}
-
-interface TestExtension extends ExtensionShape<
-  Readonly<Record<string, Skill>>
-> {}
+import { collectSkills } from "#tests/helpers/collectSkills.ts";
+import { listGuestPackage } from "#tests/helpers/listGuestPackage.ts";
+import type { SkillExtension } from "#tests/helpers/SkillExtension.ts";
 
 const host = {
   name: "host",
@@ -37,7 +27,7 @@ const host = {
       },
     },
   },
-} satisfies TestExtension;
+} satisfies SkillExtension;
 
 const guest = {
   name: "guest",
@@ -61,30 +51,16 @@ const guest = {
       },
     ],
   },
-} satisfies TestExtension;
+} satisfies SkillExtension;
 
 const rival = {
   name: "rival",
   contributes: {
     skills: [{ name: "prose", group: "docs" }],
   },
-} satisfies TestExtension;
+} satisfies SkillExtension;
 
-function collect(
-  extensions: readonly TestExtension[],
-  choices: Readonly<Record<string, ExtensionChoice>> = {},
-) {
-  return collectExtensions<TestExtension>(extensions, {
-    isActive: () => true,
-    choices: new Map(
-      Object.entries(choices).map(([name, choice]) => {
-        return [name, { statement: `extensions["${name}"]`, choice }];
-      }),
-    ),
-  });
-}
-
-function listRenamed({ findings }: ReturnType<typeof collect>) {
+function listRenamed({ findings }: ReturnType<typeof collectSkills>) {
   return findings.flatMap((finding) => {
     return finding.kind === "renamed"
       ? [[finding.source, finding.former, finding.current]]
@@ -99,7 +75,7 @@ const referring = [
 
 describe("former names", () => {
   test("reach the current extension and slot from an extension, each with one notice", async () => {
-    const registry = collect([host, guest]);
+    const registry = collectSkills([host, guest]);
 
     expect(registry.registered("skills")).toMatchObject([
       {
@@ -123,7 +99,7 @@ describe("former names", () => {
   test.each(["prose", "docs/prose", "drafting", "text/drafting"])(
     "reach an entry by %s in a choice",
     (name) => {
-      const registry = collect(
+      const registry = collectSkills(
         [
           {
             ...guest,
@@ -156,7 +132,7 @@ describe("former names", () => {
   );
 
   test("reach an entry in a selection, noticed where its statement says", async () => {
-    const registry = collect([host, guest]);
+    const registry = collectSkills([host, guest]);
 
     for (const name of ["bundler", "bundler", "vite"]) {
       await expect(
@@ -173,30 +149,11 @@ describe("former names", () => {
   });
 
   test("reach the slot a package states by one", async () => {
-    const listed = await loadListedPackage("@guest/skills", {
-      find: () => {
-        return Promise.resolve({
-          version: "1.4.0",
-          root: "file:///project/node_modules/@guest/skills/",
-          locate: () => {
-            return Promise.resolve({
-              package: "@guest/skills",
-              specifier: "@guest/skills/agents",
-              load: () => {
-                return {
-                  abilities: [{ name: "testing", formerNames: ["checks"] }],
-                };
-              },
-            });
-          },
-        });
-      },
-      source: "host.config.ts",
-      extensions: [host],
-      statement: undefined,
+    const listed = await listGuestPackage(host, {
+      abilities: [{ name: "testing", formerNames: ["checks"] }],
     });
 
-    const registry = collect([host, listed]);
+    const registry = collectSkills([host, listed]);
 
     expect(registry.resolve("skills", "checks")).toMatchObject({
       status: "known",
@@ -217,7 +174,7 @@ describe("former names", () => {
   test("fail the load when disputed, unless a choice leaves one entry out", () => {
     const extensions = [host, guest, rival];
 
-    expect(() => collect(extensions)).toThrow(
+    expect(() => collectSkills(extensions)).toThrow(
       '"docs/prose" is the name of "prose" from rival and a former name of "writing" from guest',
     );
 
@@ -234,11 +191,11 @@ describe("former names", () => {
       },
     };
 
-    expect(() => collect([host, guest, claimant])).toThrow(
+    expect(() => collectSkills([host, guest, claimant])).toThrow(
       '"docs/prose" is a former name of both "writing" from guest and "novel" from claimant',
     );
 
-    const withoutRival = collect(extensions, {
+    const withoutRival = collectSkills(extensions, {
       "*": {
         skills: { "docs/prose": false },
       },
@@ -249,7 +206,7 @@ describe("former names", () => {
       renamedTo: "docs/writing",
     });
 
-    const withoutGuest = collect(extensions, {
+    const withoutGuest = collectSkills(extensions, {
       guest: {
         skills: { writing: false },
       },
@@ -265,12 +222,12 @@ describe("former names", () => {
   });
 
   test("fail the load when two extensions or slots dispute one", () => {
-    expect(() => collect([host, { name: "core" }])).toThrow(
+    expect(() => collectSkills([host, { name: "core" }])).toThrow(
       '"core" is the name of extension "core" and a former name of extension "host"',
     );
 
     expect(() => {
-      return collect([
+      return collectSkills([
         host,
         {
           name: "other",
@@ -288,19 +245,19 @@ describe("former names", () => {
 
   test("fail the load when stated beside the current one", () => {
     expect(() => {
-      return collect([host, guest], { core: true, host: false });
+      return collectSkills([host, guest], { core: true, host: false });
     }).toThrow(
       'extensions["core"] and extensions["host"] both state what to take of "host"',
     );
 
     expect(() => {
-      return collect([host, guest], {
+      return collectSkills([host, guest], {
         guest: { abilities: true, skills: false },
       });
     }).toThrow('states twice what to take of the slot "skills"');
 
     expect(() => {
-      return collect([
+      return collectSkills([
         host,
         {
           name: "both",
@@ -318,7 +275,7 @@ describe("former names", () => {
       },
     };
 
-    expect(() => collect([host, malformed])).toThrow(
+    expect(() => collectSkills([host, malformed])).toThrow(
       'malformed\'s entry 0 in slot "skills" states `formerNames`',
     );
   });
@@ -326,7 +283,7 @@ describe("former names", () => {
 
 describe("resolve", () => {
   test("checks a list of names, suggesting a replacement for the unknown", () => {
-    const registry = collect(
+    const registry = collectSkills(
       [
         host,
         guest,
@@ -398,12 +355,12 @@ describe("an unknown name", () => {
       },
     ],
   ])("fails in a choice with %s", (suggestion, choices) => {
-    expect(() => collect([host, guest], choices)).toThrow(suggestion);
+    expect(() => collectSkills([host, guest], choices)).toThrow(suggestion);
   });
 
   test("fails in a selection with the same suggestion", async () => {
     await expect(
-      collect([host, guest]).select("engines", "vitte", undefined),
+      collectSkills([host, guest]).select("engines", "vitte", undefined),
     ).rejects.toThrow('did you mean "vite"?');
   });
 });
