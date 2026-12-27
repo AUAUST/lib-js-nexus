@@ -152,3 +152,8 @@ entries:
     tried: running a probe on Node 22 and 26
     stopped: missing libsimdjson dylib; ran on Node 24 only
     created: 2026-12-27T20:13:44Z
+  - id: FR-ee22ee
+    subject: Homebrew Node broken by a simdjson upgrade
+    tried: running node@24 and pnpm after brew install node@22
+    stopped: simdjson upgraded past what node@24 linked; fixed by brew upgrade node@24
+    created: 2026-12-27T20:54:53Z

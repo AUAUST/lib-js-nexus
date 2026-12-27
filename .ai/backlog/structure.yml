@@ -1,4 +1,6 @@
 purpose: Namespaces, domains, and what each part of the library may import or run on
+taps:
+  - {id: BL-866227, at: 2026-12-27T20:56:34Z, note: "src/parts/surfaces follows the same tsconfig pattern, checked through its tests"}
 entries:
   - id: BL-866227
     title: The config part is not declared as running on Node

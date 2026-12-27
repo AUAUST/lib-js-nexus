@@ -1,0 +1,8 @@
+entries:
+  - id: DS-a0fd17
+    subject: resolve.exports
+    need: resolve a package exports path without evaluating it
+    reason: not in the lockfile, and installing a package needs the user
+    facts:
+      - "require.resolve takes no conditions option in Node 22.0.0 to 22.14.0. Source: lib/internal/modules/cjs/loader.js at those tags"
+    created: 2026-12-27T20:56:27Z

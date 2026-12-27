@@ -20,5 +20,5 @@
     ],
     "types": []
   },
-  "exclude": ["parts/config/**"]
+  "exclude": ["parts/config/**", "parts/surfaces/**"]
 }

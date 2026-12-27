@@ -1,5 +1,6 @@
 taps:
   - {id: IL-b44063, at: 2026-12-27T12:14:24Z, note: issue read with gh instead of the planning command}
+  - {id: IL-b44063, at: 2026-12-27T20:48:55Z, note: reading an issue through gh}
 entries:
   - id: IL-eb666b
     subject: unbounded command output

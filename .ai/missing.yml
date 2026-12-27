@@ -37,3 +37,8 @@ entries:
     need: whether each item of a list or set survives in another, in any order
     instead: src/versions/forms/utils/matchesEach.ts
     created: 2026-12-27T13:38:52Z
+  - id: MI-414c05
+    subject: package exports resolution under chosen conditions
+    need: tell whether an installed package offers an entry, evaluating nothing
+    instead: handwritten in src/parts/surfaces/utils/resolveExport.ts
+    created: 2026-12-27T20:57:41Z

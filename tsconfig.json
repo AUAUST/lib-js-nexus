@@ -10,7 +10,8 @@
       "@auaust/nexus/extensions/schemas": [
         "./src/parts/extensions/schemas/entry.ts"
       ],
-      "@auaust/nexus/options": ["./src/parts/options/entry.ts"]
+      "@auaust/nexus/options": ["./src/parts/options/entry.ts"],
+      "@auaust/nexus/surfaces": ["./src/parts/surfaces/entry.ts"]
     }
   },
   "files": [],

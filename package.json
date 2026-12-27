@@ -48,6 +48,9 @@
     "#parts/options/apis": "./src/parts/options/apis/index.ts",
     "#parts/options/ports": "./src/parts/options/ports/index.ts",
     "#parts/options/types": "./src/parts/options/types/index.ts",
+    "#parts/surfaces": "./src/parts/surfaces/index.ts",
+    "#parts/surfaces/apis": "./src/parts/surfaces/apis/index.ts",
+    "#parts/surfaces/types": "./src/parts/surfaces/types/index.ts",
     "#tests/*": "./tests/*",
     "#tests/samples/badge": "./tests/samples/badge/index.ts",
     "#tests/samples/badge/constants": "./tests/samples/badge/constants.ts",
@@ -71,7 +74,8 @@
     "./config": "./dist/config.mjs",
     "./extensions": "./dist/extensions.mjs",
     "./extensions/schemas": "./dist/extensions/schemas.mjs",
-    "./options": "./dist/options.mjs"
+    "./options": "./dist/options.mjs",
+    "./surfaces": "./dist/surfaces.mjs"
   },
   "files": [
     "dist",
