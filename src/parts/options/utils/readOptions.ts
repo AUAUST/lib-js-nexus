@@ -62,11 +62,11 @@ export function readOptions(
     sources: written,
   });
 
-  const values = sources.map(({ value }) => value);
+  const values = sources.map(({ counted }) => counted);
 
-  const sourced = sources.map(({ name, kind, value }): SourcedValue => {
+  const sourced = sources.map(({ name, kind, counted }): SourcedValue => {
     return {
-      value,
+      value: counted,
       origin: { kind, source: name },
     };
   });
@@ -115,7 +115,7 @@ export function readOptions(
   const checked = checkInput(schema, combined);
 
   const upgrades = sources.flatMap(({ findings, value }, index) => {
-    const higher = sources.slice(0, index).map((source) => source.value);
+    const higher = values.slice(0, index);
 
     return findings.map((finding): Finding => {
       const { kind, source, option, reason } = finding;
@@ -171,7 +171,7 @@ export function readOptions(
     input,
     sources
       .filter(({ kind }) => kind === "statement")
-      .map(({ value }) => value),
+      .map(({ counted }) => counted),
     root,
   );
 

@@ -277,6 +277,36 @@ describe("a value in a former form", () => {
     expect(findings).toMatchObject([{ kind: "overridden", source: "preset" }]);
   });
 
+  test("hides nothing below it when its refused upgrade is overridden", () => {
+    const named = declareObject(
+      {
+        a: declare(number()),
+        b: declare(number()),
+      },
+      {
+        former: [
+          {
+            schema: string(),
+            upgrade() {
+              return {
+                lacks: { fact: "its numbers", statedIn: "tool" },
+              };
+            },
+          },
+        ],
+      },
+    );
+
+    const { input, findings } = read(named, state({ a: 1 }), supply("text"), {
+      ...supply({ b: 3 }),
+      name: "base",
+    });
+
+    expect(input).toEqual({ a: 1, b: 3 });
+
+    expect(findings).toMatchObject([{ kind: "overridden", source: "preset" }]);
+  });
+
   test("is refused, blaming the tool, when its upgrade fails", () => {
     const upgrades: readonly FormerForm["upgrade"][] = [
       () => {

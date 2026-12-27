@@ -235,6 +235,130 @@ describe("readOptions", () => {
     ]);
   });
 
+  describe("given an invalid value under a higher source's object", () => {
+    const nested = declareObject({
+      record: declareRecord(
+        string(),
+        declareReference(() => defaulted),
+      ),
+    });
+
+    test.for([
+      ["a text", "text"],
+      ["a map", new Map([["b", 3]])],
+      ["a `false` it does not accept", false],
+    ])("combines what lies below %s", ([, invalid]) => {
+      const at = (value: unknown) => {
+        return {
+          record: { x: value },
+        };
+      };
+
+      const cases: readonly (readonly [
+        Declaration<unknown, unknown, unknown>,
+        (value: unknown) => unknown,
+        readonly string[],
+      ])[] = [
+        [defaulted, (value) => value, []],
+        [nested, at, ["record", "x"]],
+      ];
+
+      for (const [declaration, place, path] of cases) {
+        const reading = read(
+          declaration,
+          state(place({ a: 1 })),
+          state(place(invalid), "shared"),
+          supply(place({ b: [3] })),
+        );
+
+        expect(reading.input).toEqual(place({ a: 1, b: [3] }));
+
+        expect(reading.origin([...path, "b"])).toEqual({
+          kind: "default",
+          source: "preset",
+        });
+
+        expect(reading.findings).toMatchObject([
+          {
+            kind: "overridden",
+            source: "shared",
+            option: path,
+          },
+        ]);
+      }
+    });
+
+    test("still refuses what is invalid below it", () => {
+      expect(
+        refuse(
+          defaulted,
+          state({ a: 1 }),
+          state("text", "shared"),
+          supply({ b: "x" }),
+        ).findings,
+      ).toMatchObject([
+        {
+          kind: "invalid",
+          source: "preset",
+          option: ["b"],
+        },
+      ]);
+    });
+
+    test("lays the declared default as if a statement had not given it", () => {
+      const { value } = read(defaulted, supply({ a: 2 }), state("text"));
+
+      expect(value).toEqual({ a: 2, b: [1] });
+    });
+
+    test("refuses it where the higher object leaves its place unset", () => {
+      expect(
+        refuse(
+          nested,
+          state({
+            record: {
+              y: {},
+            },
+          }),
+          supply({
+            record: { x: "text" },
+          }),
+        ).findings,
+      ).toMatchObject([
+        {
+          kind: "invalid",
+          source: "preset",
+          option: ["record", "x"],
+        },
+      ]);
+    });
+
+    test("hides what lies below a `false` it accepts", () => {
+      const disabling = declareObject(
+        {
+          a: optionalNumber,
+          b: optionalNumber,
+        },
+        {
+          disable: {
+            value: {},
+          },
+        },
+      );
+
+      const { input, findings } = read(
+        disabling,
+        state({ a: 1 }),
+        state(false, "shared"),
+        supply({ b: 3 }),
+      );
+
+      expect(input).toEqual({ a: 1 });
+
+      expect(findings).toEqual([]);
+    });
+  });
+
   describe("given an object that is not plain", () => {
     class Stated {
       readonly a = 1;

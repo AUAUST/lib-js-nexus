@@ -12,8 +12,8 @@ import type {
   LayerMerge,
   OptionIssue,
   OptionPath,
-  OptionSource,
   Standing,
+  UpgradedSource,
 } from "#parts/options/types";
 
 /**
@@ -97,7 +97,7 @@ export function findMistakes(
     schema: GenericSchema;
     merge: LayerMerge;
     combined: unknown;
-    sources: readonly OptionSource[];
+    sources: readonly UpgradedSource[];
     root: OptionPath;
     /**
      * Names the source setting what a path under `root` leads to.
@@ -109,7 +109,7 @@ export function findMistakes(
 
   const stated = sources.flatMap(({ name, value }, index) => {
     const own = checkInput(schema, value);
-    const higher = sources.slice(0, index).map((source) => source.value);
+    const higher = sources.slice(0, index).map(({ counted }) => counted);
 
     return (own.isValid ? [] : own.issues).flatMap((issue) => {
       const { path, message } = issue;

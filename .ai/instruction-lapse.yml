@@ -1,3 +1,5 @@
+taps:
+  - {id: IL-b44063, at: 2026-12-27T12:14:24Z, note: issue read with gh instead of the planning command}
 entries:
   - id: IL-eb666b
     subject: unbounded command output
@@ -14,8 +16,3 @@ entries:
     happened: printed whole source directories past the output limit, several times
     expected: output bounded to the relevant excerpts
     created: 2026-12-27T10:36:30Z
-  - id: IL-4fecf0
-    subject: issue read with gh instead of the planning command
-    happened: ran gh issue view, refused by a hook
-    expected: pnpm metalbrain planning issue read
-    created: 2026-12-27T12:13:16Z
