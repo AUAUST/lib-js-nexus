@@ -8,6 +8,8 @@ export interface FormerForm<Value = unknown> {
   /**
    * Gives the entry in the next form, or the fact it lacks. Nothing reports
    * a field it leaves out.
+   *
+   * @throws {Error} To refuse the entry, blaming the slot's owner.
    */
   upgrade(entry: Value): Upgrade;
 }

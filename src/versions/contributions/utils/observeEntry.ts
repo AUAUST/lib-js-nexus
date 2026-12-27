@@ -1,3 +1,5 @@
+import { toMessage } from "@auaust/toolkit/error";
+
 import {
   renderFieldPath,
   type Issue,
@@ -42,6 +44,17 @@ function observeRefusal(
           kind: "misupgraded",
           subject,
           reason: `${name} is refused, its upgrade giving what the next version cannot read, ${renderIssues(outcome.issues)}`,
+          update: "owner",
+        },
+      ];
+    }
+
+    case "failed": {
+      return [
+        {
+          kind: "misupgraded",
+          subject,
+          reason: `${name} is refused, its upgrade failing: ${toMessage(outcome.cause)}`,
           update: "owner",
         },
       ];

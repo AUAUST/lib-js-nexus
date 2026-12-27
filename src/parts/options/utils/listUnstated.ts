@@ -2,6 +2,7 @@ import { isPlainObject } from "@auaust/toolkit";
 import { entries, getOwn } from "@auaust/toolkit/object";
 
 import { getMemberMerge } from "#parts/options/utils/getMemberMerge.ts";
+import { getMerge } from "#parts/options/utils/getMerge.ts";
 import type { LayerMerge, OptionPath } from "#parts/options/types";
 
 /**
@@ -15,7 +16,7 @@ export function listUnstated(
   path: OptionPath,
 ): readonly OptionPath[] {
   if (merge.kind === "reference") {
-    return listUnstated(merge.target(), value, statements, path);
+    return listUnstated(getMerge(merge.target()), value, statements, path);
   }
 
   if (

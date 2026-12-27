@@ -1,9 +1,22 @@
 import { describe, expect, test } from "vitest";
 
 import { createSkillForms } from "#tests/helpers/createSkillForms.ts";
-import { recognise, type Reading } from "#versions/forms";
+import {
+  readFrom,
+  recognise,
+  type Forms,
+  type Outcome,
+  type Reading,
+} from "#versions/forms";
 
 const forms = createSkillForms();
+
+function readRecognised(
+  forms: Forms<unknown>,
+  value: unknown,
+): Outcome<unknown> {
+  return readFrom(forms, recognise(forms, value), value);
+}
 
 describe("recognise", () => {
   test("upgrades alone the entry of a list in a former form", () => {
@@ -13,7 +26,7 @@ describe("recognise", () => {
       { title: "walking", visibility: "private" },
     ];
 
-    expect(entries.map((entry) => recognise(forms, entry))).toMatchObject([
+    expect(entries.map((entry) => readRecognised(forms, entry))).toMatchObject([
       {
         status: "read",
         value: entries[0],
@@ -57,21 +70,30 @@ describe("recognise", () => {
       ],
     };
 
-    expect(recognise(renamed, { merging: "opus" })).toMatchObject({
+    expect(readRecognised(renamed, { merging: "opus" })).toMatchObject({
       value: { reviewing: "opus" },
       unknown: [],
     });
   });
 
   test("refuses a value no form reads for what the current one expects", () => {
-    expect(recognise(forms, { title: 4 })).toMatchObject({
+    expect(readRecognised(forms, { title: 4 })).toMatchObject({
       status: "unreadable",
       issues: [{ path: ["title"] }, { path: ["visibility"] }],
     });
   });
 
+  test("keeps to the current form a value whose newest field it refuses", () => {
+    expect(
+      readRecognised(forms, { title: "planning", visibility: 4 }),
+    ).toMatchObject({
+      status: "unreadable",
+      issues: [{ path: ["visibility"] }],
+    });
+  });
+
   test("stops at an upgrade lacking a fact", () => {
-    expect(recognise(forms, { title: "secret" })).toStrictEqual({
+    expect(readRecognised(forms, { title: "secret" })).toStrictEqual({
       status: "stopped",
       lacks: {
         fact: 'the visibility of "secret"',
@@ -87,7 +109,7 @@ describe("recognise", () => {
       [
         { title: "secret", visiblity: "private" },
         { visibility: "private", titel: "planning" },
-      ].map((entry) => recognise(forms, entry)),
+      ].map((entry) => readRecognised(forms, entry)),
     ).toMatchObject([
       { status: "stopped", unknown: [["visiblity"]] },
       { status: "unreadable", unknown: [["titel"]] },

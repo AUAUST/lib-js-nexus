@@ -2,14 +2,13 @@ import { flatMap, map } from "@auaust/toolkit/array";
 import { freeze } from "@auaust/toolkit/object";
 
 import {
-  createRenamedFinding,
   findClosestEntry,
   findNamedEntries,
   readEntryNames,
 } from "#parts/extensions/names";
 import { formatNames } from "#parts/extensions/utils/formatNames.ts";
 import { loadLazy } from "#parts/extensions/utils/loadLazy.ts";
-import { formatSuggestion } from "#versions/names";
+import { createRenamedFinding, formatSuggestion } from "#versions/names";
 import type { Registry } from "#parts/extensions/apis";
 import type {
   EntryOf,

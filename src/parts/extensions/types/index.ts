@@ -34,7 +34,6 @@ export type * from "#parts/extensions/types/PayloadOf.ts";
 export type * from "#parts/extensions/types/RegisteredEntry.ts";
 export type * from "#parts/extensions/types/RegistryFinding.ts";
 export type * from "#parts/extensions/types/Renamable.ts";
-export type * from "#parts/extensions/types/RenamedFinding.ts";
 export type * from "#parts/extensions/types/SlotChoice.ts";
 export type * from "#parts/extensions/types/SlotDeclaration.ts";
 export type * from "#parts/extensions/types/SlotOf.ts";

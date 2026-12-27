@@ -3,6 +3,7 @@ import { includes } from "@auaust/toolkit/array";
 import { getOwn, values } from "@auaust/toolkit/object";
 
 import { getMemberMerge } from "#parts/options/utils/getMemberMerge.ts";
+import { getMerge } from "#parts/options/utils/getMerge.ts";
 import { takeObjects } from "#parts/options/utils/takeObjects.ts";
 import type {
   LayerMerge,
@@ -71,7 +72,7 @@ export function traceOrigin(
   item?: string,
 ): OptionOrigin {
   if (merge.kind === "reference") {
-    return traceOrigin(merge.target(), layers, path, item);
+    return traceOrigin(getMerge(merge.target()), layers, path, item);
   }
 
   const set = layers.filter(({ value }) => value !== undefined);

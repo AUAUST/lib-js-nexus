@@ -6,7 +6,6 @@ import { everyName } from "#parts/extensions/choices/constants";
 import { readChoice } from "#parts/extensions/choices/utils/readChoice.ts";
 import { refusesSlot } from "#parts/extensions/choices/utils/refusesSlot.ts";
 import {
-  createRenamedFinding,
   findClosestEntry,
   findNamedEntries,
   readEntryNames,
@@ -16,13 +15,17 @@ import { formatNames } from "#parts/extensions/utils/formatNames.ts";
 import { listSlotDeclarations } from "#parts/extensions/utils/listSlotDeclarations.ts";
 import { readContributed } from "#parts/extensions/utils/readContributed.ts";
 import { registerEntry } from "#parts/extensions/utils/registerEntry.ts";
-import { formatSuggestion, suggestName } from "#versions/names";
+import {
+  createRenamedFinding,
+  formatSuggestion,
+  suggestName,
+  type RenamedFinding,
+} from "#versions/names";
 import type { ResolvedChoice } from "#parts/extensions/choices/types";
 import type {
   EntryShape,
   ExtensionShape,
   RegisteredEntry,
-  RenamedFinding,
   UncheckedName,
 } from "#parts/extensions/types";
 

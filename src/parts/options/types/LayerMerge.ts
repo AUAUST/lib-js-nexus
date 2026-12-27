@@ -1,3 +1,5 @@
+import type { Declaration } from "#parts/options/ports";
+import type { DeclarationEntries } from "#parts/options/types/DeclarationEntries.ts";
 import type { ValueMerge } from "#parts/options/types/ValueMerge.ts";
 
 /**
@@ -8,12 +10,18 @@ export type LayerMerge =
   | ValueMerge
   | {
       readonly kind: "object";
-      readonly entries: Readonly<Record<string, LayerMerge>>;
+      readonly entries: DeclarationEntries;
       /**
        * Whether the option's own default lies under what default sources set
        * when no statement sets the option.
        */
       readonly defaulted: boolean;
     }
-  | { readonly kind: "record"; readonly value: LayerMerge }
-  | { readonly kind: "reference"; target(): LayerMerge };
+  | {
+      readonly kind: "record";
+      readonly value: Declaration<unknown, unknown, never>;
+    }
+  | {
+      readonly kind: "reference";
+      target(): Declaration<unknown, unknown, never>;
+    };

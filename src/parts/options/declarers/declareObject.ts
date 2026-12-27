@@ -5,10 +5,12 @@ import { isPlainObject, object } from "@auaust/toolkit";
 import { closedObjectSchema } from "#parts/options/schemas/closedObjectSchema.ts";
 import { createOptionSchema } from "#parts/options/utils/createOptionSchema.ts";
 import { createRefusal } from "#parts/options/utils/createRefusal.ts";
+import { indexOptionNames } from "#parts/options/utils/indexOptionNames.ts";
 import { layDefault } from "#parts/options/utils/layDefault.ts";
 import { renderOptionPath } from "#parts/options/utils/renderOptionPath.ts";
 import { resolveDefault } from "#parts/options/utils/resolveDefault.ts";
 import { runAssertion } from "#parts/options/utils/runAssertion.ts";
+import { ContractError } from "#versions/forms";
 import type { Declaration, Default } from "#parts/options/ports";
 import type {
   DeclarationEntries,
@@ -19,12 +21,14 @@ import type {
   ObjectInput,
   ObjectResolution,
   Resolution,
+  VersionedOption,
 } from "#parts/options/types";
 
 /**
  * Declares an object option resolving each of `entries` from its key, and
  * rejecting unknown keys unless `loose` is set.
  *
+ * @throws {ContractError} When two of `entries` go or went by one name.
  * @throws {Error} At resolve, when the input is missing and `optional` unset.
  * @throws {TypeError} At resolve, when the input is no plain object.
  * @throws {OptionsError} At resolve through `readOptions`, naming the source, in
@@ -39,7 +43,7 @@ export function declareObject<
   const Loose extends boolean = false,
 >(
   entries: Entries,
-  options?: {
+  options?: VersionedOption & {
     /**
      * Describes the option in its schema.
      */
@@ -91,7 +95,7 @@ export function declareObject<
 >;
 export function declareObject(
   entries: Readonly<Record<string, Declaration<unknown, unknown, unknown>>>,
-  options: {
+  options: VersionedOption & {
     description?: Description;
     optional?: true | Default<Record<string, unknown> | false, unknown>;
     disable?: { readonly value: object };
@@ -106,6 +110,12 @@ export function declareObject(
   unknown
 > {
   const { optional, disable, assert, loose = false, unknown } = options;
+
+  const { disputes } = indexOptionNames(entries);
+
+  if (disputes.length > 0) {
+    throw new ContractError(disputes.join("; "));
+  }
 
   const shape = object.record(
     object.entries(entries).map(([key, declaration]) => {
@@ -125,9 +135,7 @@ export function declareObject(
 
   const merge: LayerMerge = {
     kind: "object",
-    entries: object.mapValues(entries, (declaration): LayerMerge => {
-      return declaration.merge ?? { kind: "replace" };
-    }),
+    entries,
     defaulted: optional !== undefined && optional !== true,
   };
 
@@ -186,6 +194,8 @@ export function declareObject(
     entries,
     schema,
     merge,
+    former: options.former,
+    formerNames: options.formerNames,
     resolve,
   });
 }

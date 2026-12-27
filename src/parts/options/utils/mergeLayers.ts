@@ -2,6 +2,7 @@ import { isPlainObject } from "@auaust/toolkit";
 import { getOwn, keys, record } from "@auaust/toolkit/object";
 
 import { getMemberMerge } from "#parts/options/utils/getMemberMerge.ts";
+import { getMerge } from "#parts/options/utils/getMerge.ts";
 import { mergeListLayers } from "#parts/options/utils/mergeListLayers.ts";
 import { takeObjects } from "#parts/options/utils/takeObjects.ts";
 import type { LayerMerge, ListWarnings } from "#parts/options/types";
@@ -16,7 +17,7 @@ export function mergeLayers(
   warnings: ListWarnings,
 ): unknown {
   if (merge.kind === "reference") {
-    return mergeLayers(merge.target(), layers, warnings);
+    return mergeLayers(getMerge(merge.target()), layers, warnings);
   }
 
   const set = layers.filter((layer) => layer !== undefined);

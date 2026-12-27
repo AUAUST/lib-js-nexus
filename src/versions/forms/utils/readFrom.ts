@@ -1,10 +1,12 @@
 import { renderFieldPath } from "#versions/forms/utils/renderFieldPath.ts";
 import type {
   FieldPath,
+  FormerForm,
   Forms,
   Issue,
   Outcome,
   UnreadFields,
+  Upgrade,
 } from "#versions/forms/types";
 
 function sortUnread(met: readonly (readonly FieldPath[])[]): UnreadFields {
@@ -28,6 +30,22 @@ function refuse(
   };
 }
 
+function runUpgrade(
+  form: FormerForm<unknown>,
+  value: unknown,
+  path: readonly string[],
+): Upgrade | { readonly cause: unknown } {
+  try {
+    const upgrade = form.upgrade(value, path);
+
+    return "lacks" in upgrade
+      ? { lacks: upgrade.lacks }
+      : { value: upgrade.value };
+  } catch (cause) {
+    return { cause };
+  }
+}
+
 /**
  * Reads a value whose form is known, through each upgrade from that form on.
  *
@@ -35,11 +53,13 @@ function refuse(
  * @param start - The position of the value's form among the former ones, their
  * count standing for the current one.
  * @param value - The value as written.
+ * @param path - The keys leading to the value, for its upgrades.
  */
 export function readFrom<Value>(
   forms: Forms<Value>,
   start: number,
   value: unknown,
+  path: readonly string[] = [],
 ): Outcome<Value> {
   const pending = (forms.former ?? []).slice(start);
   const met: (readonly FieldPath[])[] = [];
@@ -55,7 +75,15 @@ export function readFrom<Value>(
       return refuse(reading.issues, met);
     }
 
-    const upgrade = form.upgrade(reading.value);
+    const upgrade = runUpgrade(form, reading.value, path);
+
+    if ("cause" in upgrade) {
+      return {
+        status: "failed",
+        cause: upgrade.cause,
+        ...sortUnread(met),
+      };
+    }
 
     if ("lacks" in upgrade) {
       return {

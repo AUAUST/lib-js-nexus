@@ -1,7 +1,7 @@
 import { entries, fromEntries } from "@auaust/toolkit/object";
 
-import { createRenamedFinding } from "#parts/extensions/names";
-import type { ExtensionShape, RenamedFinding } from "#parts/extensions/types";
+import { createRenamedFinding, type RenamedFinding } from "#versions/names";
+import type { ExtensionShape } from "#parts/extensions/types";
 
 /**
  * Brings to current names the extensions each of `extensions` requires and the

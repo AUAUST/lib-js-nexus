@@ -9,7 +9,12 @@ import { renderOptionPath } from "#parts/options/utils/renderOptionPath.ts";
 import { resolveDefault } from "#parts/options/utils/resolveDefault.ts";
 import { runAssertion } from "#parts/options/utils/runAssertion.ts";
 import type { Declaration, Default } from "#parts/options/ports";
-import type { Description, LayerMerge, Resolution } from "#parts/options/types";
+import type {
+  Description,
+  LayerMerge,
+  Resolution,
+  VersionedOption,
+} from "#parts/options/types";
 
 /**
  * Declares a record option whose keys `key` validates and whose members `value`
@@ -29,7 +34,7 @@ export function declareRecord<
 >(
   key: GenericSchema<string>,
   value: Declaration<Input, Output, Context>,
-  options?: {
+  options?: VersionedOption & {
     /**
      * Describes the option in its schema.
      */
@@ -55,7 +60,7 @@ export function declareRecord<
 export function declareRecord(
   key: GenericSchema<string>,
   value: Declaration<unknown, unknown, unknown>,
-  options: {
+  options: VersionedOption & {
     description?: Description;
     optional?: Default<unknown, unknown>;
     assertResolved?(
@@ -104,12 +109,14 @@ export function declareRecord(
 
   const merge: LayerMerge = {
     kind: "record",
-    value: value.merge ?? { kind: "replace" },
+    value,
   };
 
   return freeze({
     schema,
     merge,
+    former: options.former,
+    formerNames: options.formerNames,
     resolve,
   });
 }

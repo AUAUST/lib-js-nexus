@@ -4,7 +4,11 @@ import { declare } from "#parts/options/declarers/declare.ts";
 import { listOptionSchema } from "#parts/options/schemas/listOptionSchema.ts";
 import { resolveListOption } from "#parts/options/utils/resolveListOption.ts";
 import type { Declaration, Default } from "#parts/options/ports";
-import type { Description, ListOption } from "#parts/options/types";
+import type {
+  Description,
+  ListOption,
+  VersionedOption,
+} from "#parts/options/types";
 
 /**
  * Declares a list option: a missing input resolves to the `optional` default, an
@@ -15,7 +19,7 @@ import type { Description, ListOption } from "#parts/options/types";
  */
 export function declareList<Item extends string, Context = unknown>(
   item: GenericSchema<Item>,
-  options: {
+  options: VersionedOption & {
     /**
      * Describes the option in its schema.
      */

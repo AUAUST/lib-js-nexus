@@ -158,7 +158,7 @@ describe("collectExtensions", () => {
         },
       ]);
     }).toThrow(
-      'Invalid extensions:\nSlot "targets" of owner cannot be read: a schema of its entries validates asynchronously, where only a synchronous one can serve',
+      'Invalid extensions:\nSlot "targets" of owner cannot be read: one of its schemas validates asynchronously, where only a synchronous one can serve',
     );
   });
 

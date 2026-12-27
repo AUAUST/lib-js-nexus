@@ -1,4 +1,3 @@
-export { createRenamedFinding } from "#parts/extensions/names/utils/createRenamedFinding.ts";
 export { findClosestEntry } from "#parts/extensions/names/utils/findClosestEntry.ts";
 export { findNamedEntries } from "#parts/extensions/names/utils/findNamedEntries.ts";
 export { readEntryNames } from "#parts/extensions/names/utils/readEntryNames.ts";

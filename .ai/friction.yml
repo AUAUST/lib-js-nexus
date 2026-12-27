@@ -54,3 +54,13 @@ entries:
     tried: echo ===== as a separator
     stopped: hook refused the word; used dashes
     created: 2026-12-26T23:53:41Z
+  - id: FR-a64c6a
+    subject: zsh and perl quoting in one-line edits
+    tried: echo =====, perl -pi with an import path in braces
+    stopped: zsh expansion and a missing closing delimiter; rewrote the edits as a Python script
+    created: 2026-12-27T00:27:10Z
+  - id: FR-416cec
+    subject: no-unnecessary-array-flat-map in a multi-return callback
+    tried: returning [] or one message array from a flatMap callback
+    stopped: the rule reports it without naming the return concerned; moved the callback body to a function
+    created: 2026-12-27T00:27:12Z

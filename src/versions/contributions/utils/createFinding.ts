@@ -1,15 +1,11 @@
 import { findingSeverities } from "#versions/contributions/constants";
+import { renderPackage } from "#versions/contributions/utils/renderPackage.ts";
 import type {
   Contract,
   Contributor,
   Finding,
   Observation,
-  Package,
 } from "#versions/contributions/types";
-
-function renderPackage({ name, version }: Package): string {
-  return version === undefined ? name : `${name} ${version}`;
-}
 
 /**
  * Names the packages and versions an observation concerns.

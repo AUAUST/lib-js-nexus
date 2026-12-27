@@ -1,25 +1,30 @@
 import { OptionsError } from "#parts/options/errors/OptionsError.ts";
 import { checkInput } from "#parts/options/utils/checkInput.ts";
+import { createFinding } from "#parts/options/utils/createFinding.ts";
 import { findMistakes } from "#parts/options/utils/findMistakes.ts";
+import { getMerge } from "#parts/options/utils/getMerge.ts";
+import { isUnderPath } from "#parts/options/utils/isUnderPath.ts";
+import { judgeStanding } from "#parts/options/utils/judgeStanding.ts";
 import { listUnstated } from "#parts/options/utils/listUnstated.ts";
 import { mergeLayers } from "#parts/options/utils/mergeLayers.ts";
 import { traceOrigin } from "#parts/options/utils/traceOrigin.ts";
+import { upgradeSources } from "#parts/options/utils/upgradeSources.ts";
+import { renderPackage, type Package } from "#versions/contributions";
 import type { OptionReading } from "#parts/options/apis";
 import type { Declaration } from "#parts/options/ports";
 import type {
   Finding,
-  LayerMerge,
   OptionPath,
   OptionSource,
   SourcedValue,
 } from "#parts/options/types";
-import type { Package } from "#versions/contributions";
 
 /**
- * Reads an option from every source giving it a value.
+ * Reads an option from every source giving it a value, each brought first to the
+ * option's current names and forms.
  *
- * @throws {OptionsError} Listing each invalid value that counts and each missing
- * one, with its option and source.
+ * @throws {OptionsError} Listing each value that counts and is invalid or cannot
+ * be upgraded, and each missing one, with its option and source.
  * @stable
  */
 export function readOptions<Input, Output, Context>(
@@ -27,7 +32,7 @@ export function readOptions<Input, Output, Context>(
   {
     owner,
     path: root = [],
-    sources,
+    sources: written,
     report,
   }: {
     /**
@@ -45,15 +50,21 @@ export function readOptions<Input, Output, Context>(
      */
     sources: readonly OptionSource[];
     /**
-     * Receives each warning once, those met at resolving included.
+     * Receives each warning and notice once, those met at resolving included.
      */
     report(this: void, finding: Finding): void;
   },
 ): OptionReading<Input, Output, Context> {
-  const { schema, merge = { kind: "replace" } }: {
-    schema: typeof declaration.schema;
-    merge?: LayerMerge;
-  } = declaration;
+  const { schema } = declaration;
+  const merge = getMerge(declaration);
+
+  const tool = renderPackage(owner);
+
+  const sources = upgradeSources(declaration, {
+    owner: tool,
+    root,
+    sources: written,
+  });
 
   const values = sources.map(({ value }) => value);
 
@@ -107,6 +118,25 @@ export function readOptions<Input, Output, Context>(
 
   const checked = checkInput(schema, combined);
 
+  const upgrades = sources.flatMap(({ findings, value }, index) => {
+    const higher = sources.slice(0, index).map((source) => source.value);
+
+    return findings.map((finding): Finding => {
+      const { kind, source, option, reason } = finding;
+      const path = option.slice(root.length);
+
+      return (kind === "stopped" || kind === "misupgraded") &&
+        judgeStanding(merge, higher, value, path) === "hidden"
+        ? createFinding(
+            "overridden",
+            source,
+            option,
+            `is overridden by ${locateWithin(path)}, but ${reason}`,
+          )
+        : finding;
+    });
+  });
+
   const mistakes = findMistakes(checked.isValid ? [] : checked.issues, {
     schema,
     merge,
@@ -114,21 +144,28 @@ export function readOptions<Input, Output, Context>(
     sources,
     root,
     locate: locateWithin,
+  }).filter(({ source, option }) => {
+    return !sources.some(({ name, refused }) => {
+      return (
+        name === source &&
+        refused.some((left) => {
+          return isUnderPath(option, left);
+        })
+      );
+    });
   });
 
-  for (const mistake of mistakes) {
-    if (mistake.severity === "warning") {
-      reportOnce(mistake);
+  const met = [...upgrades, ...mistakes];
+  const refusals = met.filter(({ severity }) => severity === "refusal");
+
+  for (const finding of met) {
+    if (finding.severity !== "refusal") {
+      reportOnce(finding);
     }
   }
 
-  if (!checked.isValid) {
-    const { name, version } = owner;
-
-    throw new OptionsError(
-      `options of ${version === undefined ? name : `${name} ${version}`}`,
-      mistakes.filter(({ severity }) => severity === "refusal"),
-    );
+  if (!checked.isValid || refusals.length > 0) {
+    throw new OptionsError(`options of ${tool}`, refusals);
   }
 
   const { value: input } = checked;

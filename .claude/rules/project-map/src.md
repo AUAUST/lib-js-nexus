@@ -13,7 +13,7 @@ src/  versions < parts  The published library, within the Compass.  (global role
 │  │  ├─ choices  Read what a project takes of each extension and part its contributions by it.
 │  │  ├─ names  Tell what a reference to an entry names, by its current name or a former one, with its scope or without.
 │  │  └─ schemas*  Valibot schemas of what a config states of extensions, for a tool using valibot.
-│  └─ options*  Declare the options of a tool, and read them from every source stating them or supplying their defaults.
+│  └─ options*  Declare the options of a tool, and read them from every source stating them or supplying their defaults, whichever version each was written for.
 └─ versions/  #versions/…  forms < contributions < names  Read what was written for one version of a contract from another, or state why it cannot be: the part every entry shares, never one of its own.
    ├─ contributions  Read what a package contributes to a versioned place, reporting each refusal and loss with the package to update, and check the owner's samples.
    ├─ forms  Bring a value written in a former form to the current one through its owner's upgrades, whether its form is known or recognised.

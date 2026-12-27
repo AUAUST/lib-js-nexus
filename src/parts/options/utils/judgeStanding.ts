@@ -2,6 +2,7 @@ import { isPlainObject } from "@auaust/toolkit";
 import { getOwn } from "@auaust/toolkit/object";
 
 import { getMemberMerge } from "#parts/options/utils/getMemberMerge.ts";
+import { getMerge } from "#parts/options/utils/getMerge.ts";
 import type { LayerMerge, OptionPath, Standing } from "#parts/options/types";
 
 function getMember(value: unknown, key: string): unknown {
@@ -19,7 +20,7 @@ export function judgeStanding(
   path: OptionPath,
 ): Standing {
   if (merge.kind === "reference") {
-    return judgeStanding(merge.target(), higher, value, path);
+    return judgeStanding(getMerge(merge.target()), higher, value, path);
   }
 
   if (value === undefined) {

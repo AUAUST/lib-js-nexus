@@ -1,12 +1,16 @@
 import type { GenericSchema } from "valibot";
 
-import type { LayerMerge, Resolution } from "#parts/options/types";
+import type {
+  LayerMerge,
+  Resolution,
+  VersionedOption,
+} from "#parts/options/types";
 
 /**
  * An option's contract: the schema its input must pass, and how that input
  * resolves into the option's value.
  */
-export interface Declaration<Input, Output, Context> {
+export interface Declaration<Input, Output, Context> extends VersionedOption {
   /**
    * Validates the option's input without the resolve context, before it resolves.
    */

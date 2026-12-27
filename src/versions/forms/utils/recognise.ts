@@ -1,5 +1,13 @@
-import { readFrom } from "#versions/forms/utils/readFrom.ts";
-import type { Forms, Outcome, Reading } from "#versions/forms/types";
+import { getPathKeys } from "#versions/forms/utils/getPathKeys.ts";
+import type { FieldPath, Forms, Reading } from "#versions/forms/types";
+
+function leavesUnknown(reading: Reading<unknown>, refused: FieldPath): boolean {
+  const keys = getPathKeys(refused);
+
+  return (reading.unknown ?? []).some((path) => {
+    return getPathKeys(path).every((key, index) => keys[index] === key);
+  });
+}
 
 function countUnread(reading: Reading<unknown>): number {
   return reading.issues === undefined
@@ -8,22 +16,29 @@ function countUnread(reading: Reading<unknown>): number {
 }
 
 /**
- * Reads a value stating no version from the form leaving the fewest of its fields
- * unknown, the newest among equals or when none reads it.
+ * Finds the form of a value stating no version: the one leaving the fewest
+ * fields unknown, the newest among equals, never one ignoring a field the
+ * current refuses.
+ *
+ * @returns The form's position among the former ones, their count standing
+ * for the current one.
  */
-export function recognise<Value>(
-  forms: Forms<Value>,
-  value: unknown,
-): Outcome<Value> {
+export function recognise(forms: Forms<unknown>, value: unknown): number {
   const former = forms.former ?? [];
+  const current = forms.current.read(value);
+  const refused = (current.issues ?? []).map(({ path = [] }) => path);
 
   let start = former.length;
-  let fewest = countUnread(forms.current.read(value));
+  let fewest = countUnread(current);
 
   for (const [age, form] of former.toReversed().entries()) {
-    const unread = countUnread(form.read(value));
+    const reading = form.read(value);
+    const unread = countUnread(reading);
 
-    if (unread >= fewest) {
+    if (
+      unread >= fewest ||
+      refused.some((path) => leavesUnknown(reading, path))
+    ) {
       continue;
     }
 
@@ -31,5 +46,5 @@ export function recognise<Value>(
     fewest = unread;
   }
 
-  return readFrom(forms, start, value);
+  return start;
 }

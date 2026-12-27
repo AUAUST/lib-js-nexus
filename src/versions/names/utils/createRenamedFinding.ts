@@ -1,4 +1,4 @@
-import type { RenamedFinding } from "#parts/extensions/types";
+import type { RenamedFinding } from "#versions/names/types";
 
 /**
  * Reports a former name still written.

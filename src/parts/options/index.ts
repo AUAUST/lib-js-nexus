@@ -12,10 +12,19 @@ export { closedObjectSchema } from "#parts/options/schemas/closedObjectSchema.ts
 export { listOptionSchema } from "#parts/options/schemas/listOptionSchema.ts";
 // @end
 
+export { checkSamples } from "#parts/options/utils/checkSamples.ts";
 export { readOptions } from "#parts/options/utils/readOptions.ts";
 export { resolveListOption } from "#parts/options/utils/resolveListOption.ts";
 export { unset } from "#parts/options/utils/unset.ts";
 export type { Package } from "#versions/contributions";
+export type {
+  FieldPath,
+  Form,
+  Issue,
+  MissingFact,
+  Reading,
+  Upgrade,
+} from "#versions/forms";
 export type * from "#parts/options/apis";
 export type * from "#parts/options/ports";
 export type * from "#parts/options/types";

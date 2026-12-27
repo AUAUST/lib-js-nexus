@@ -1,0 +1,435 @@
+import {
+  integer,
+  number,
+  object,
+  picklist,
+  pipe,
+  strictObject,
+  string,
+} from "valibot";
+import { describe, expect, test } from "vitest";
+
+import {
+  checkSamples,
+  declare,
+  declareObject,
+  declareRecord,
+  declareReference,
+  OptionsError,
+  readOptions,
+  type Declaration,
+  type Finding,
+  type FormerForm,
+  type OptionSource,
+} from "@auaust/nexus/options";
+
+function state(value: unknown): OptionSource {
+  return {
+    name: "tool.config.ts",
+    kind: "statement",
+    value,
+  };
+}
+
+function supply(value: unknown): OptionSource {
+  return {
+    name: "preset",
+    kind: "default",
+    value,
+  };
+}
+
+function read(
+  declaration: Declaration<unknown, unknown, unknown>,
+  ...sources: readonly OptionSource[]
+): { readonly input: unknown; readonly findings: readonly Finding[] } {
+  const findings: Finding[] = [];
+
+  function report(finding: Finding): void {
+    findings.push(finding);
+  }
+
+  try {
+    const { input } = readOptions(declaration, {
+      owner: { name: "@host/tool", version: "5.2.0" },
+      sources,
+      report,
+    });
+
+    return { input, findings };
+  } catch (error) {
+    if (!(error instanceof OptionsError)) {
+      throw error;
+    }
+
+    expect(error.message).toContain("@host/tool 5.2.0");
+
+    return { input: "refused", findings: [...error.findings, ...findings] };
+  }
+}
+
+const unstatedVisibility: FormerForm<{ readonly repository: string }> = {
+  schema: object({ repository: string() }),
+  upgrade({ repository }, path) {
+    return repository.startsWith("open/")
+      ? {
+          value: { repository, visibility: "public" },
+        }
+      : {
+          lacks: {
+            fact: `the visibility of "${String(path.at(-1))}"`,
+            statedIn: [...path, "visibility"].join("."),
+          },
+        };
+  },
+};
+
+const repository = declareObject(
+  {
+    repository: declare(string()),
+    visibility: declare(picklist(["public", "private"])),
+  },
+  {
+    disable: {
+      value: {},
+    },
+    former: [unstatedVisibility],
+  },
+);
+
+const options = declareObject({
+  repositories: declareRecord(string(), repository, {
+    formerNames: ["repos"],
+    optional: {
+      value: {},
+    },
+  }),
+});
+
+function stateEntry(entry: unknown) {
+  return state({
+    repositories: { a: entry },
+  });
+}
+
+describe("a value in a former form", () => {
+  test("is merged as written when other sources give what it lacks", () => {
+    const { input, findings } = read(
+      options,
+      stateEntry({ repository: "o/a" }),
+      supply({
+        repositories: {
+          a: { visibility: "public" },
+        },
+      }),
+    );
+
+    expect(findings).toEqual([]);
+
+    expect(input).toEqual({
+      repositories: {
+        a: { repository: "o/a", visibility: "public" },
+      },
+    });
+  });
+
+  test("is upgraded with a misspelled field, which is reported", () => {
+    const { input, findings } = read(
+      options,
+      stateEntry({ repository: "open/a", visiblity: "private" }),
+    );
+
+    expect(input).toEqual({
+      repositories: {
+        a: { repository: "open/a", visibility: "public" },
+      },
+    });
+
+    expect(findings).toMatchObject([
+      {
+        kind: "upgraded",
+        severity: "notice",
+        option: ["repositories", "a"],
+      },
+      {
+        kind: "unknown",
+        severity: "warning",
+        option: ["repositories", "a", "visiblity"],
+        message: expect.stringContaining('did you mean "visibility"?'),
+      },
+    ]);
+  });
+
+  test("is not mistaken for a current one holding an invalid value", () => {
+    const {
+      findings,
+    } = read(options, stateEntry({ repository: "open/a", visibility: "opne" }));
+
+    expect(findings).toMatchObject([
+      { kind: "invalid", option: ["repositories", "a", "visibility"] },
+    ]);
+  });
+
+  test("is refused with the fact its upgrade lacks, named by its path", () => {
+    const { input, findings } = read(options, stateEntry({ repository: "a" }));
+
+    expect(input).toBe("refused");
+
+    expect(findings).toMatchObject([
+      {
+        kind: "stopped",
+        severity: "refusal",
+        source: "tool.config.ts",
+        option: ["repositories", "a"],
+        reason: expect.stringContaining("`repositories.a.visibility`"),
+      },
+    ]);
+  });
+
+  test("is upgraded alone beside current ones", () => {
+    const { input, findings } = read(
+      options,
+      state({
+        repositories: {
+          a: { repository: "open/a" },
+          b: { repository: "open/b", visibility: "private" },
+          c: false,
+        },
+      }),
+    );
+
+    expect(input).toEqual({
+      repositories: {
+        a: { repository: "open/a", visibility: "public" },
+        b: { repository: "open/b", visibility: "private" },
+        c: false,
+      },
+    });
+
+    expect(findings.map(({ option }) => option)).toEqual([
+      ["repositories", "a"],
+    ]);
+  });
+
+  test("warns only when a higher source hides the one it cannot upgrade", () => {
+    const { input, findings } = read(
+      options,
+      stateEntry(false),
+      supply({
+        repositories: {
+          a: { repository: "a" },
+        },
+      }),
+    );
+
+    expect(input).toEqual({
+      repositories: { a: false },
+    });
+
+    expect(findings).toMatchObject([{ kind: "overridden", source: "preset" }]);
+  });
+
+  test("is refused, blaming the tool, when its upgrade fails", () => {
+    const upgrades: readonly FormerForm["upgrade"][] = [
+      () => {
+        throw new Error("no such unit");
+      },
+      () => {
+        return { value: "still text" };
+      },
+    ];
+
+    for (const upgrade of upgrades) {
+      const timeout = declare(number(), {
+        former: [{ schema: string(), upgrade }],
+      });
+
+      const { findings } = read(
+        declareObject({ timeout, retries: declare(number()) }),
+        state({ timeout: "5s", retries: "x" }),
+      );
+
+      expect(findings).toMatchObject([
+        {
+          kind: "misupgraded",
+          option: ["timeout"],
+          reason: expect.stringContaining("@host/tool 5.2.0"),
+        },
+        {
+          kind: "invalid",
+          option: ["retries"],
+        },
+      ]);
+    }
+  });
+
+  test("is found in a loose object by the key it no longer knows", () => {
+    const loose = declareObject(
+      {
+        reviewing: declare(string(), {
+          optional: { value: "none" },
+        }),
+      },
+      {
+        loose: true,
+        former: [
+          {
+            schema: object({ merging: string() }),
+            upgrade: ({ merging }: { merging: string }) => {
+              return {
+                value: { reviewing: merging },
+              };
+            },
+          },
+        ],
+      },
+    );
+
+    expect(read(loose, state({ merging: "opus" })).input).toEqual({
+      reviewing: "opus",
+    });
+  });
+
+  test("is read whether its members are in their former form or not", () => {
+    const owned = declareObject(
+      {
+        owner: declare(string()),
+        main: declareReference(() => repository),
+      },
+      {
+        former: [
+          {
+            schema: object({
+              org: string(),
+              main: object({ repository: string(), visibility: string() }),
+            }),
+            upgrade: ({ org, main }: { org: string; main: unknown }) => {
+              return {
+                value: { owner: org, main },
+              };
+            },
+          },
+        ],
+      },
+    );
+
+    const main = { repository: "open/a", visibility: "public" };
+
+    for (const written of [main, { repository: "open/a" }]) {
+      expect(read(owned, state({ org: "o", main: written })).input).toEqual({
+        owner: "o",
+        main,
+      });
+    }
+  });
+});
+
+describe("a former name", () => {
+  test("is read as the current one, with a notice", () => {
+    const entry = { repository: "o/a", visibility: "public" };
+
+    const { input, findings } = read(
+      options,
+      state({
+        repos: { a: entry },
+      }),
+    );
+
+    expect(input).toEqual({
+      repositories: { a: entry },
+    });
+
+    expect(findings).toMatchObject([
+      {
+        kind: "renamed",
+        severity: "notice",
+        source: "tool.config.ts",
+        former: "repos",
+        current: "repositories",
+        option: ["repositories"],
+      },
+    ]);
+  });
+
+  test("is refused beside the current one in one source, not in two", () => {
+    const refused = read(
+      options,
+      state({
+        repos: {},
+        repositories: {},
+      }),
+    );
+
+    expect(refused.findings).toMatchObject([
+      { kind: "invalid", option: ["repositories"] },
+    ]);
+
+    expect(
+      read(
+        options,
+        state({
+          repositories: {},
+        }),
+        supply({
+          repos: {},
+        }),
+      ).input,
+    ).toEqual({
+      repositories: {},
+    });
+  });
+
+  test("is refused at declaration when two options claim it", () => {
+    const size = declare(number(), { formerNames: ["width"] });
+
+    expect(() => declareObject({ size, width: declare(number()) })).toThrow(
+      '"width" is the name of option "width" and a former name of option "size"',
+    );
+  });
+});
+
+describe("checkSamples", () => {
+  test("passes samples read whole or stopped for a fact", () => {
+    expect(
+      checkSamples(repository, [{ repository: "open/a" }, { repository: "a" }]),
+    ).toEqual([]);
+  });
+
+  test("names each form left unsampled or hiding what it does not know", () => {
+    const strict = declareObject(
+      {
+        size: declare(pipe(number(), integer())),
+      },
+      {
+        former: [
+          {
+            schema: object({ length: number() }),
+            upgrade: ({ length }: { length: number }) => {
+              return {
+                value: { width: length },
+              };
+            },
+          },
+          {
+            schema: strictObject({ width: number() }),
+            upgrade: ({ width }: { width: number }) => {
+              return {
+                value: { size: width },
+              };
+            },
+          },
+        ],
+      },
+    );
+
+    expect(checkSamples(strict, [{ width: 1 }])).toEqual([
+      "former form 1 has no sample read as it",
+      expect.stringContaining("former form 2 does not name a field unknown"),
+    ]);
+
+    expect(checkSamples(strict, [{ length: 1.5 }])).toEqual([
+      "former form 2 has no sample read as it",
+      expect.stringContaining("sample 1: options is written in a former form"),
+    ]);
+  });
+});

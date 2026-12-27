@@ -54,6 +54,9 @@ export function checkInput<Value>(
           return {
             path: (issue.path ?? []).map(({ key }) => String(key)),
             message: issue.message,
+            isUnknownKey: (
+              issue.type === "strict_object" && issue.expected === "never"
+            ),
           };
         }),
       };

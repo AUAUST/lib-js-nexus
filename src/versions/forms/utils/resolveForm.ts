@@ -31,7 +31,7 @@ export function resolveForm<Value>(source: FormSource<Value>): Form<Value> {
         void result;
 
         throw new ContractError(
-          "a schema of its entries validates asynchronously, where only a synchronous one can serve",
+          "one of its schemas validates asynchronously, where only a synchronous one can serve",
         );
       }
 

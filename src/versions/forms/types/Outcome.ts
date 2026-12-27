@@ -16,5 +16,12 @@ export type Outcome<Value> = UnreadFields &
         readonly status: "unreadable" | "misupgraded";
         readonly issues: readonly Issue[];
       }
+    | {
+        /**
+         * When an upgrade threw `cause`.
+         */
+        readonly status: "failed";
+        readonly cause: unknown;
+      }
     | { readonly status: "stopped"; readonly lacks: MissingFact }
   );

@@ -1,19 +1,31 @@
 import { renderOptionPath } from "#parts/options/utils/renderOptionPath.ts";
-import type { Finding, OptionPath } from "#parts/options/types";
+import type { OptionPath, ValueFinding } from "#parts/options/types";
+
+const severities = {
+  invalid: "refusal",
+  stopped: "refusal",
+  misupgraded: "refusal",
+  overridden: "warning",
+  duplicated: "warning",
+  unmatched: "warning",
+  unknown: "warning",
+  lost: "warning",
+  upgraded: "notice",
+} as const satisfies Record<ValueFinding["kind"], ValueFinding["severity"]>;
 
 /**
  * States what `source` gives `option`, `reason` following the option's name.
  */
 export function createFinding(
-  kind: Finding["kind"],
+  kind: ValueFinding["kind"],
   source: string,
   option: OptionPath,
   reason: string,
-): Finding {
+): ValueFinding {
   return {
     key: JSON.stringify([kind, source, option, reason]),
     kind,
-    severity: kind === "invalid" ? "refusal" : "warning",
+    severity: severities[kind],
     source,
     option,
     reason,

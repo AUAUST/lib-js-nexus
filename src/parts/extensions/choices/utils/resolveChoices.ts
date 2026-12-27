@@ -1,13 +1,9 @@
 import { isBoolean } from "@auaust/toolkit";
 import { entries, fromEntries } from "@auaust/toolkit/object";
 
-import { createRenamedFinding } from "#parts/extensions/names";
+import { createRenamedFinding, type RenamedFinding } from "#versions/names";
 import type { ResolvedChoice } from "#parts/extensions/choices/types";
-import type {
-  RenamedFinding,
-  SlotChoice,
-  StatedChoice,
-} from "#parts/extensions/types";
+import type { SlotChoice, StatedChoice } from "#parts/extensions/types";
 
 /**
  * Brings to current names the extensions and slots the project's choices name.

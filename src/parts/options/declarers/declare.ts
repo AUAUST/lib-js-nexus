@@ -13,6 +13,7 @@ import type {
   Description,
   Resolution,
   ValueMerge,
+  VersionedOption,
 } from "#parts/options/types";
 
 type Unless<Flag, Value> = [Flag] extends [never] ? never : Value;
@@ -32,7 +33,7 @@ export function declare<
   Context = unknown,
 >(
   base: Base,
-  options: {
+  options: VersionedOption & {
     /**
      * Describes the option in its schema, above the default's explanation.
      */
@@ -89,7 +90,7 @@ export function declare<
   Context = unknown,
 >(
   base: Base,
-  options?: {
+  options?: VersionedOption & {
     /**
      * Describes the option in its schema, above the default's explanation.
      */
@@ -127,7 +128,7 @@ export function declare<
 >;
 export function declare(
   base: GenericSchema,
-  options: {
+  options: VersionedOption & {
     description?: Description;
     merge?: ValueMerge;
     schema?(context: unknown): GenericSchema;
@@ -191,11 +192,13 @@ export function declare(
     );
   }
 
-  const { merge = { kind: "replace" } } = options;
+  const { merge = { kind: "replace" }, former, formerNames } = options;
 
   return freeze({
     schema: create(base),
     merge,
+    former,
+    formerNames,
     resolve,
   });
 }

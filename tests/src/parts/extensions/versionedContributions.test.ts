@@ -98,6 +98,38 @@ function refusedPart(name: string): TestExtension {
 }
 
 describe("versioned contributions", () => {
+  test("lists an upgrade that throws among the refusals, blaming the owner", () => {
+    const skills = {
+      ...host.owns.slots.skills,
+      former: [
+        {
+          entry: object({ title: string() }),
+          upgrade: () => {
+            throw new Error("no such group");
+          },
+        },
+      ],
+    };
+
+    const throwing = {
+      ...host,
+      owns: {
+        slots: { skills },
+      },
+    };
+
+    const guest = {
+      name: "guest",
+      contributes: {
+        skills: [{ title: "former" }, { title: 4 }] as never,
+      },
+    };
+
+    expect(() => collect([throwing, guest])).toThrow(
+      /entry 1 is refused, its upgrade failing: no such group\. Update @host\/tool\.\n.*entry 2 is refused/u,
+    );
+  });
+
   test("reach the tool in the current form, from a package or an extension", async () => {
     const listed = await list({ skills: [{ title: "planning" }] });
 

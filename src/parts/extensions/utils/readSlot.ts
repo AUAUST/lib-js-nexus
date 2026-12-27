@@ -5,7 +5,12 @@ import { entries } from "@auaust/toolkit/object";
 import { describeContractError } from "#parts/extensions/utils/describeContractError.ts";
 import { resolveAcceptedRange, type Contract } from "#versions/contributions";
 import { firstVersion } from "#versions/contributions/constants";
-import { resolveForm, type Form, type FormSource } from "#versions/forms";
+import {
+  resolveForm,
+  resolveFormerForm,
+  type Form,
+  type FormSource,
+} from "#versions/forms";
 import type {
   BucketSlotDeclaration,
   DeclaredSlot,
@@ -69,13 +74,7 @@ function createContract(
       ? entryForm
       : (resolveForm(entry) as Form<EntryShape>),
     former: map(former, (stated) => {
-      const form = resolveForm(stated.entry);
-
-      return {
-        read: (value: unknown) => form.read(value),
-        // @debt an upgrade that throws ends the load with its own error, naming neither package nor slot
-        upgrade: (value: unknown) => stated.upgrade(value),
-      };
+      return resolveFormerForm(stated.entry, (value) => stated.upgrade(value));
     }),
   };
 }

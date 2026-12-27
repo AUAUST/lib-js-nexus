@@ -7,8 +7,8 @@ entries:
     created: 2026-12-26T22:54:45Z
   - id: PD-76f73d
     subject: "options part, nexus #9"
-    what: 'once #8 is committed, dispatch #9, briefed with sections 3 and 4 of .ai/reports/analyser-options.md, "For #8 and #9" of reviewer-registry.md and "For #9" of worker-options.md; then a boundary review'
-    why: "#8 is being built"
+    what: "once #9 is committed, a boundary review of 18b69c2..HEAD with what PD-7a88ea holds, then the #1435 handoff"
+    why: "#9 is being built"
     owner: "#9"
     created: 2026-12-26T22:54:45Z
   - id: PD-7a88ea
