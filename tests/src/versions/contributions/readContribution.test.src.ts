@@ -1,5 +1,6 @@
 import {
   array,
+  literal,
   map,
   number,
   object,
@@ -10,6 +11,7 @@ import {
   transform,
   tuple,
   union,
+  type GenericSchema,
 } from "valibot";
 import { describe, expect, test } from "vitest";
 
@@ -29,6 +31,23 @@ const planning = { title: "planning", visibility: "public" };
 
 function read(contribution: unknown) {
   return readContribution(skillContract, contributor, contribution);
+}
+
+function createEntryReader(schema: GenericSchema) {
+  const contract = {
+    ...skillContract,
+    current: resolveForm(schema),
+    former: [],
+    version: "1.0",
+  };
+
+  return (entry: unknown, essential: readonly string[] = []) => {
+    return readContribution<unknown>(contract, contributor, {
+      version: "1.1",
+      essential,
+      entries: [entry],
+    });
+  };
 }
 
 describe("readContribution", () => {
@@ -257,32 +276,20 @@ describe("readContribution", () => {
       }
     }
 
-    const contract = {
-      ...skillContract,
-      current: resolveForm(
-        object({
-          title: optional(string()),
-          visibility: optional(string(), "private"),
-          box: optional(
-            union([
-              map(string(), object({ x: number() })),
-              set(object({ x: number() })),
-              object({ x: optional(number()) }),
-            ]),
-          ),
-        }),
-      ),
-      former: [],
-      version: "1.0",
-    };
-
-    function readEntry(entry: unknown, essential: readonly string[] = []) {
-      return readContribution<unknown>(contract, contributor, {
-        version: "1.0",
-        essential,
-        entries: [entry],
-      });
-    }
+    const readEntry = createEntryReader(
+      object({
+        title: optional(string()),
+        visibility: optional(string(), "private"),
+        owner: optional(object({ x: number() }), { x: 0 }),
+        box: optional(
+          union([
+            map(string(), object({ x: number() })),
+            set(object({ x: number() })),
+            object({ x: optional(number()) }),
+          ]),
+        ),
+      }),
+    );
 
     test.for([
       ["an instance", new Skill({ x: 1, y: 2 }), "the field `box.y`"],
@@ -293,6 +300,17 @@ describe("readContribution", () => {
       ["a date", { box: new Date(0) }, "`box`"],
       ["an instance showing nothing", { box: new Hidden() }, "`box`"],
       ["a whole map", new Map([["title", "a"]]), "what an entry holds"],
+      [
+        "a map a default replaces",
+        new Map([["visibility", "public"]]),
+        "what an entry holds",
+      ],
+      [
+        "a map a default replaces in depth",
+        new Map([["owner", { x: 1 }]]),
+        "what an entry holds",
+      ],
+      ["a set a default replaces", new Set(["owner"]), "what an entry holds"],
     ] as const)("names what is left out of %s", ([, entry, named]) => {
       const { entries, findings } = readEntry(entry);
 
@@ -309,6 +327,7 @@ describe("readContribution", () => {
     test.for([
       ["an instance whose fields are all read", new Skill({ x: 1 })],
       ["a map read whole", { box: new Map([["a", { x: 1 }]]) }],
+      ["a map a default equals", new Map([["owner", { x: 0 }]])],
       ["an empty map", new Map()],
       ["an empty list", { box: [] }],
     ] as const)("finds nothing in %s", ([, entry]) => {
@@ -334,34 +353,21 @@ describe("readContribution", () => {
   describe("given a list its schema may shorten", () => {
     const pair = tuple([object({ x: optional(number()) })]);
 
-    const contract = {
-      ...skillContract,
-      current: resolveForm(
-        object({
-          pair: optional(pair),
-          pairs: optional(array(pair)),
-          held: optional(union([map(string(), pair), set(pair)])),
-          names: optional(
-            pipe(
-              array(string()),
-              transform((names) => {
-                return [...new Set(names)];
-              }),
-            ),
+    const readEntry = createEntryReader(
+      object({
+        pair: optional(pair),
+        pairs: optional(array(pair)),
+        held: optional(union([map(string(), pair), set(pair)])),
+        names: optional(
+          pipe(
+            array(string()),
+            transform((names) => {
+              return [...new Set(names)];
+            }),
           ),
-        }),
-      ),
-      former: [],
-      version: "1.0",
-    };
-
-    function readEntry(entry: unknown, essential: readonly string[] = []) {
-      return readContribution<unknown>(contract, contributor, {
-        version: "1.1",
-        essential,
-        entries: [entry],
-      });
-    }
+        ),
+      }),
+    );
 
     test.for([
       ["pair", { pair: [{ x: 1 }, { x: 2 }] }],
@@ -391,6 +397,44 @@ describe("readContribution", () => {
             findings: [{ kind: "essential" }],
           });
         }
+      },
+    );
+
+    test.for([
+      ["loses part of an item", [{ x: 1, y: 2 }], 1],
+      [
+        "loses part of one another keeps",
+        [
+          { x: 1, y: 2 },
+          { x: 2, y: 3 },
+        ],
+        1,
+      ],
+      ["keeps every item", [{ x: 1 }, 2], 0],
+      ["turns its items into another kind", [[1]], 0],
+    ] as const)(
+      "names a list given more items when it %s",
+      ([, items, count]) => {
+        const reading = resolveForm(
+          pipe(
+            array(
+              union([
+                object({ x: literal(1) }),
+                object({ x: number(), y: number() }),
+                number(),
+                pipe(
+                  tuple([number()]),
+                  transform(([item]) => item),
+                ),
+              ]),
+            ),
+            transform((read) => {
+              return [0, ...read, 0];
+            }),
+          ),
+        ).read(items);
+
+        expect(reading.unknown).toHaveLength(count);
       },
     );
 

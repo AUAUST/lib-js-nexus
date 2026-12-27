@@ -12,8 +12,8 @@ function startsWith(
 }
 
 /**
- * How many items `output` keeps of the list `value` holds at `path`, `undefined`
- * unless it drops some.
+ * How many items `output` gives the list `value` holds at `path`, `undefined`
+ * unless both hold one.
  */
 function countKeptItems(
   value: unknown,
@@ -23,9 +23,7 @@ function countKeptItems(
   const written = getAtPath(value, path);
   const kept = getAtPath(output, path);
 
-  return isArray(written) && isArray(kept) && kept.length < written.length
-    ? kept.length
-    : undefined;
+  return isArray(written) && isArray(kept) ? kept.length : undefined;
 }
 
 /**

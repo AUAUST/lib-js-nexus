@@ -27,3 +27,11 @@ entries:
     why: InputOf requires every required option, though another source may state it; the sample wraps it in Partial, which stops at the first level
     want: A type of an input given in part, at any depth
     created: 2026-12-27T10:36:23Z
+  - id: BL-0664d3
+    title: A list read in part is reported as unknown and ignored, as if none of it were read
+    sites:
+      - src/parts/options/utils/upgradeValue.ts
+      - src/versions/contributions/utils/observeEntry.ts
+    why: forms name the whole list when a schema drops items or parts of them, and maps and sets alike
+    want: the message tells a value read in part from one left out
+    created: 2026-12-27T13:04:22Z

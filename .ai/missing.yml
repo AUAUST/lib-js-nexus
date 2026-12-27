@@ -26,3 +26,8 @@ entries:
     need: writing option values, functions included, into a generated module
     instead: own recursion in tests/samples/badge/operations/renderValue.ts
     created: 2026-12-27T10:36:26Z
+  - id: MI-a5df2f
+    subject: deep equality of plain values
+    need: telling whether a map member survives in a rebuilt object
+    instead: "src/versions/forms/utils/holdsValue.ts, one-way: the output may hold more"
+    created: 2026-12-27T13:04:19Z

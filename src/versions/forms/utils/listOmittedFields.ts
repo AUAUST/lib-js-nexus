@@ -1,6 +1,7 @@
 import { isArray } from "@auaust/toolkit/array";
 import { entries, isObject, isPlainObject, keys } from "@auaust/toolkit/object";
 
+import { omitsItemParts } from "#versions/forms/utils/omitsItemParts.ts";
 import { omitsMembers } from "#versions/forms/utils/omitsMembers.ts";
 import type { FieldPath } from "#versions/forms/types";
 
@@ -18,15 +19,15 @@ export function listOmittedFields(
   }
 
   if (isArray(input) && isArray(output)) {
-    if (output.length < input.length) {
-      return [path];
+    if (input.length === output.length) {
+      return input.flatMap((item: unknown, index) => {
+        return listOmittedFields(item, output[index], [...path, index]);
+      });
     }
 
-    // @debt what items lose goes unreported when a schema adds items to their list, none having a sure counterpart
-    return input.length === output.length
-      ? input.flatMap((item: unknown, index) => {
-          return listOmittedFields(item, output[index], [...path, index]);
-        })
+    return output.length < input.length ||
+      omitsItemParts(input, output, listOmittedFields)
+      ? [path]
       : [];
   }
 

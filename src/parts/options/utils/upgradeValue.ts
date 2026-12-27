@@ -13,7 +13,7 @@ import {
   getPathKeys,
   readFrom,
   recognise,
-  renderFieldPath,
+  renderIssues,
   resolveFormerForm,
   type FormerForm,
   type Outcome,
@@ -139,15 +139,9 @@ function describeFailure(
 
     case "unreadable":
     case "misupgraded": {
-      const issues = outcome.issues.map(({ message, path = [] }) => {
-        const field = renderFieldPath(path);
-
-        return field === "" ? message : `\`${field}\`: ${message}`;
-      });
-
       return [
         "misupgraded",
-        `is written in a former form, its upgrade by ${owner} giving what it cannot read: ${issues.join("; ")}`,
+        `is written in a former form, its upgrade by ${owner} giving what it cannot read: ${renderIssues(outcome.issues)}`,
       ];
     }
   }

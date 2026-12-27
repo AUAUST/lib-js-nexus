@@ -2,22 +2,12 @@ import { toMessage } from "@auaust/toolkit/error";
 
 import {
   renderFieldPath,
+  renderIssues,
   type FieldPath,
-  type Issue,
   type Outcome,
   type UnreadFields,
 } from "#versions/forms";
 import type { Observation } from "#versions/contributions/types";
-
-function renderIssues(issues: readonly Issue[]): string {
-  return issues
-    .map(({ message, path = [] }) => {
-      const field = renderFieldPath(path);
-
-      return field === "" ? message : `\`${field}\`: ${message}`;
-    })
-    .join("; ");
-}
 
 function observeRefusal(
   outcome: Outcome<unknown>,

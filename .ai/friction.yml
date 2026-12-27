@@ -1,6 +1,7 @@
 taps:
   - {id: FR-5426f8, at: 2026-12-27T00:36:06Z, note: reading issues with gh issue view}
   - {id: FR-efa1d8, at: 2026-12-27T09:55:56Z, note: "an unquoted --include glob again, in a grep over two checkouts"}
+  - {id: FR-5426f8, at: 2026-12-27T12:43:34Z, note: reading an issue with gh}
 entries:
   - id: FR-30bcf2
     subject: moving an issue to another repository
@@ -97,8 +98,8 @@ entries:
     tried: grep a function in the built output
     stopped: each file is one line, printed whole; grep -o or a source map lookup bounds it
     created: 2026-12-27T12:29:55Z
-  - id: FR-13fb86
-    subject: reading an issue with gh
-    tried: gh issue view
-    stopped: hook refuses it; used metalbrain planning issue read
-    created: 2026-12-27T12:42:42Z
+  - id: FR-26fb78
+    subject: console output of a passing vitest test
+    tried: a probe test printing with console.log
+    stopped: nothing printed; appended to a file instead
+    created: 2026-12-27T13:04:24Z

@@ -11,6 +11,7 @@ import {
   pipe,
   strictObject,
   string,
+  transform,
   tuple,
 } from "valibot";
 import { describe, expect, test } from "vitest";
@@ -465,6 +466,63 @@ describe("a value in a former form", () => {
         findings: [{ kind: "upgraded" }, { kind: "unknown", option }],
       });
     }
+  });
+
+  test("may be a list of what is now an object", () => {
+    const sized = declareObject(
+      {
+        size: declare(number()),
+      },
+      {
+        former: [
+          {
+            schema: array(string()),
+            upgrade(names: readonly string[]) {
+              return {
+                value: { size: names.length },
+              };
+            },
+          },
+        ],
+      },
+    );
+
+    expect(read(sized, state(["a", "b"]))).toMatchObject({
+      input: { size: 2 },
+      findings: [{ kind: "upgraded" }],
+    });
+  });
+
+  test("is upgraded, naming a list its schema adds to that loses a part", () => {
+    const counted = declareObject(
+      {
+        items: declare(number()),
+      },
+      {
+        former: [
+          {
+            schema: object({
+              items: pipe(
+                array(object({ x: number() })),
+                transform((items) => {
+                  return [...items, { x: 0 }];
+                }),
+              ),
+            }),
+            upgrade({ items }: { readonly items: readonly unknown[] }) {
+              return {
+                value: { items: items.length },
+              };
+            },
+          },
+        ],
+      },
+    );
+
+    expect(read(counted, state({ items: [{ x: 1, y: 2 }] }))).toMatchObject({
+      input: { items: 2 },
+      findings: [{ kind: "upgraded" }, { kind: "unknown", option: ["items"] }],
+    });
   });
 
   describe("holding a list its schema shortens", () => {
