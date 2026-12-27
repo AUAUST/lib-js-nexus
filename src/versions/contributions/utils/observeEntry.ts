@@ -2,6 +2,7 @@ import { toMessage } from "@auaust/toolkit/error";
 
 import {
   renderFieldPath,
+  type FieldPath,
   type Issue,
   type Outcome,
   type UnreadFields,
@@ -79,24 +80,36 @@ function observeRefusal(
   }
 }
 
+function nameUnread(path: FieldPath): {
+  readonly subject: string;
+  readonly named: string;
+} {
+  const field = renderFieldPath(path);
+
+  return {
+    subject: field,
+    named: field === "" ? "what an entry holds" : `the field \`${field}\``,
+  };
+}
+
 function observeUnread(
   { unknown, lost }: UnreadFields,
   writer: Observation["update"],
 ): readonly Observation[] {
   return [
-    ...unknown.map(renderFieldPath).map((field): Observation => {
+    ...unknown.map(nameUnread).map(({ subject, named }): Observation => {
       return {
         kind: "unknown",
-        subject: field,
-        reason: `the field \`${field}\` is unknown and ignored`,
+        subject,
+        reason: `${named} is unknown and ignored`,
         update: writer,
       };
     }),
-    ...lost.map(renderFieldPath).map((field): Observation => {
+    ...lost.map(nameUnread).map(({ subject, named }): Observation => {
       return {
         kind: "lost",
-        subject: field,
-        reason: `the field \`${field}\` is lost in an upgrade`,
+        subject,
+        reason: `${named} is lost in an upgrade`,
         update: "owner",
       };
     }),

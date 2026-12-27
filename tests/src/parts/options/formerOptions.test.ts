@@ -369,6 +369,10 @@ describe("a value in a former form", () => {
   });
 
   test("may be an object that is not plain, unless read as a plain one", () => {
+    class Timed {
+      readonly time = 5;
+    }
+
     const schedule = declareObject(
       {
         at: declare(number()),
@@ -397,15 +401,67 @@ describe("a value in a former form", () => {
 
     expect(read(schedule, state(new Date(5))).input).toEqual({ at: 5 });
 
-    expect(read(schedule, state(new Map([["at", 5]])))).toMatchObject({
-      input: "refused",
-      findings: [
-        {
-          kind: "invalid",
-          reason: expect.stringContaining("received Map"),
-        },
-      ],
-    });
+    for (const [value, received] of [
+      [new Map([["at", 5]]), "Map"],
+      [[], "Array"],
+      [new Timed(), "Timed"],
+    ] as const) {
+      expect(read(schedule, state(value))).toMatchObject({
+        input: "refused",
+        findings: [
+          {
+            kind: "invalid",
+            reason: expect.stringContaining(`received ${received}`),
+          },
+        ],
+      });
+    }
+  });
+
+  test("names what its schema leaves out of an object that is not plain", () => {
+    class Box {
+      readonly x = 1;
+      readonly extra = 2;
+    }
+
+    const boxed = declareObject(
+      {
+        size: declare(number()),
+        at: declare(number()),
+      },
+      {
+        former: [
+          {
+            schema: object({
+              box: object({ x: exactOptional(number()) }),
+              top: number(),
+            }),
+            upgrade({
+              box: { x = 0 },
+              top,
+            }: {
+              readonly box: { readonly x?: number };
+              readonly top: number;
+            }) {
+              return {
+                value: { size: x, at: top },
+              };
+            },
+          },
+        ],
+      },
+    );
+
+    for (const [box, option, size] of [
+      [new Map([["x", 1]]), ["box"], 0],
+      [[1], ["box"], 0],
+      [new Box(), ["box", "extra"], 1],
+    ] as const) {
+      expect(read(boxed, state({ box, top: 2 }))).toMatchObject({
+        input: { size, at: 2 },
+        findings: [{ kind: "upgraded" }, { kind: "unknown", option }],
+      });
+    }
   });
 
   test("is read whether its members are in their former form or not", () => {

@@ -27,23 +27,3 @@ entries:
     why: InputOf requires every required option, though another source may state it; the sample wraps it in Partial, which stops at the first level
     want: A type of an input given in part, at any depth
     created: 2026-12-27T10:36:23Z
-  - id: BL-0bf552
-    title: A former form's object schema drops what an object that is not plain holds, without a word
-    sites:
-      - src/versions/forms/utils/listOmittedFields.ts
-      - src/parts/options/utils/nameRebuilt.ts
-    why: Omitted fields are listed between plain objects alone; options guard only the places their current form declares as an object
-    want: A Map or instance under a former key is refused or named; slot entries, sharing the function, are weighed with it
-    facts:
-      - "listOmittedFields returns no field when input or output is not plain. Source: read at 8f73b7f"
-    created: 2026-12-27T12:12:44Z
-  - id: BL-2dd843
-    title: Values below an overridden invalid one are dropped without a word
-    sites:
-      - src/parts/options/utils/takeObjects.ts
-      - src/parts/options/utils/judgeStanding.ts
-    why: Merging stops at the first layer that is no plain object, even one only warned about as overridden
-    want: The lower values combine, or are named as hidden; an option disabled by false still hides them
-    facts:
-      - "With {a: 1} above a text above {b: 3}, b takes its default and only the text is named. Source: readOptions run, 2026-12-27"
-    created: 2026-12-27T12:13:10Z

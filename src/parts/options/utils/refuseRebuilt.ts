@@ -8,10 +8,10 @@ function isUnlikeObject(value: unknown): boolean {
 }
 
 /**
- * `form` calling unknown each object that is not plain, that `current` refuses
- * and that it reads as a plain one, as what this one lacks cannot be told.
+ * `form` refusing each object that is not plain, that `current` refuses and that
+ * it reads as a plain one, even whole: sources could not combine it.
  */
-export function nameRebuilt(
+export function refuseRebuilt(
   form: FormerForm<unknown>,
   current: Reading<unknown>,
 ): FormerForm<unknown> {
@@ -24,16 +24,18 @@ export function nameRebuilt(
         return reading;
       }
 
-      const rebuilt = (current.issues ?? [])
-        .map(({ path = [] }) => getPathKeys(path))
-        .filter((path) => {
-          return (
-            isUnlikeObject(getAtPath(value, path)) &&
-            isPlainObject(getAtPath(reading.value, path))
-          );
-        });
+      const issues = (current.issues ?? []).filter(({ path = [] }) => {
+        const keys = getPathKeys(path);
 
-      return { ...reading, unknown: [...(reading.unknown ?? []), ...rebuilt] };
+        return (
+          isUnlikeObject(getAtPath(value, keys)) &&
+          isPlainObject(getAtPath(reading.value, keys))
+        );
+      });
+
+      return issues.length === 0
+        ? reading
+        : { issues, unknown: reading.unknown };
     },
   };
 }

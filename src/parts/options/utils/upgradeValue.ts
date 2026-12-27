@@ -1,12 +1,13 @@
 import { isPlainObject } from "@auaust/toolkit";
+import { includes } from "@auaust/toolkit/array";
 import { toMessage } from "@auaust/toolkit/error";
 import { entries, getOwn, keys, record } from "@auaust/toolkit/object";
 
 import { createFinding } from "#parts/options/utils/createFinding.ts";
 import { getMerge } from "#parts/options/utils/getMerge.ts";
 import { isUnderPath } from "#parts/options/utils/isUnderPath.ts";
-import { nameRebuilt } from "#parts/options/utils/nameRebuilt.ts";
 import { readCurrentForm } from "#parts/options/utils/readCurrentForm.ts";
+import { refuseRebuilt } from "#parts/options/utils/refuseRebuilt.ts";
 import { restoreNames } from "#parts/options/utils/restoreNames.ts";
 import {
   getPathKeys,
@@ -163,7 +164,11 @@ function reportUnread(
   return [
     ...unknown.map((field) => {
       const option = [...path, ...getPathKeys(field)];
-      const hint = suggestName(option.at(-1) ?? "", known);
+      const name = getPathKeys(field).at(-1);
+
+      const hint = name === undefined || includes(known, name)
+        ? ""
+        : suggestName(name, known);
 
       return createFinding(
         "unknown",
@@ -263,7 +268,9 @@ export function upgradeValue(
   const start = recognise(
     {
       current: { read: () => current },
-      former: resolveForms(() => {}).map((form) => nameRebuilt(form, current)),
+      former: resolveForms(() => {}).map((form) => {
+        return refuseRebuilt(form, current);
+      }),
     },
     value,
   );

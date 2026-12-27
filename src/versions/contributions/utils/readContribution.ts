@@ -20,7 +20,9 @@ function observeMissingEssentials(
     return (
       (kind === "unknown" || kind === "lost") &&
       essential.some((field) => {
-        return field === subject || field.startsWith(`${subject}.`);
+        return (
+          subject === "" || field === subject || field.startsWith(`${subject}.`)
+        );
       })
     );
   });
@@ -37,7 +39,7 @@ function observeMissingEssentials(
       subject: fields.join(),
       reason: `it is refused, needing what is unknown or lost in an upgrade: ${fields
         .map((field) => {
-          return `\`${field}\``;
+          return field === "" ? "what an entry holds" : `\`${field}\``;
         })
         .join(", ")}`,
       update: unread.some(({ update }) => update === "owner")

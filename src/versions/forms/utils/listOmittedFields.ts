@@ -1,11 +1,12 @@
 import { isArray } from "@auaust/toolkit/array";
-import { entries, isPlainObject } from "@auaust/toolkit/object";
+import { entries, isObject, isPlainObject, keys } from "@auaust/toolkit/object";
 
+import { omitsMembers } from "#versions/forms/utils/omitsMembers.ts";
 import type { FieldPath } from "#versions/forms/types";
 
 /**
- * Lists the fields `input` holds and `output` lacks, at any depth both
- * keep their shape to.
+ * Lists the fields `input` holds and `output`, of its shape or rebuilt plain,
+ * lacks at any depth, an object standing for those without a name.
  */
 export function listOmittedFields(
   input: unknown,
@@ -25,13 +26,28 @@ export function listOmittedFields(
       : [];
   }
 
-  if (!isPlainObject(input) || !isPlainObject(output)) {
+  if (isArray(input) || input instanceof Map || input instanceof Set) {
+    return omitsMembers(input, output, listOmittedFields) ? [path] : [];
+  }
+
+  if (!isObject(input) || !isPlainObject(output)) {
     return [];
   }
 
   const kept: Readonly<Record<string, unknown>> = output;
+  const held = entries(input);
 
-  return entries(input).flatMap(([key, value]) => {
+  const isOpaque = (
+    !isPlainObject(input) &&
+    held.length === 0 &&
+    !keys(kept).some((key) => key in input)
+  );
+
+  if (isOpaque) {
+    return [path];
+  }
+
+  return held.flatMap(([key, value]) => {
     if (value === undefined) {
       return [];
     }

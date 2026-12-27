@@ -1,8 +1,10 @@
+import { map, number, object, optional, set, string, union } from "valibot";
 import { describe, expect, test } from "vitest";
 
 import { createForm } from "#tests/helpers/createForm.ts";
 import { createSkillContract } from "#tests/helpers/createSkillContract.ts";
 import { readContribution } from "#versions/contributions";
+import { resolveForm } from "#versions/forms";
 
 const skillContract = createSkillContract();
 
@@ -219,6 +221,102 @@ describe("readContribution", () => {
         update,
       },
     ]);
+  });
+
+  describe("given an object that is not plain", () => {
+    class Skill {
+      readonly title = "planning";
+      readonly box: unknown;
+
+      constructor(box?: unknown) {
+        this.box = box;
+      }
+
+      get visibility() {
+        return this.title === "planning" ? "public" : "private";
+      }
+    }
+
+    class Hidden {
+      readonly #x = 1;
+
+      read() {
+        return this.#x;
+      }
+    }
+
+    const contract = {
+      ...skillContract,
+      current: resolveForm(
+        object({
+          title: optional(string()),
+          visibility: optional(string(), "private"),
+          box: optional(
+            union([
+              map(string(), object({ x: number() })),
+              set(object({ x: number() })),
+              object({ x: optional(number()) }),
+            ]),
+          ),
+        }),
+      ),
+      former: [],
+      version: "1.0",
+    };
+
+    function readEntry(entry: unknown, essential: readonly string[] = []) {
+      return readContribution<unknown>(contract, contributor, {
+        version: "1.0",
+        essential,
+        entries: [entry],
+      });
+    }
+
+    test.for([
+      ["an instance", new Skill({ x: 1, y: 2 }), "the field `box.y`"],
+      ["an instance in it", { box: new Skill() }, "the field `box.title`"],
+      ["a map's entry", { box: new Map([["a", { x: 1, y: 2 }]]) }, "`box`"],
+      ["a set's item", { box: new Set([{ x: 1, y: 2 }]) }, "`box`"],
+      ["a list", { box: [1] }, "`box`"],
+      ["a date", { box: new Date(0) }, "`box`"],
+      ["an instance showing nothing", { box: new Hidden() }, "`box`"],
+      ["a whole map", new Map([["title", "a"]]), "what an entry holds"],
+    ] as const)("names what is left out of %s", ([, entry, named]) => {
+      const { entries, findings } = readEntry(entry);
+
+      expect(entries).toHaveLength(1);
+
+      expect(findings).toMatchObject([
+        {
+          kind: "unknown",
+          reason: expect.stringContaining(`${named} is unknown and ignored`),
+        },
+      ]);
+    });
+
+    test.for([
+      ["an instance whose fields are all read", new Skill({ x: 1 })],
+      ["a map read whole", { box: new Map([["a", { x: 1 }]]) }],
+      ["an empty map", new Map()],
+      ["an empty list", { box: [] }],
+    ] as const)("finds nothing in %s", ([, entry]) => {
+      const { entries, findings } = readEntry(entry);
+
+      expect(entries).toHaveLength(1);
+
+      expect(findings).toEqual([]);
+    });
+
+    test("refuses one that may hold an essential field unread", () => {
+      const {
+        entries,
+        findings,
+      } = readEntry(new Map([["title", "a"]]), ["title"]);
+
+      expect(entries).toEqual([]);
+
+      expect(findings).toMatchObject([{ kind: "essential" }]);
+    });
   });
 
   test("refuses a version whose upgrade its owner dropped", () => {

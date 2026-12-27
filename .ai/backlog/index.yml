@@ -10,8 +10,6 @@ options:
     - BL-046444
     - BL-93ad4a
     - BL-060fe3
-    - BL-0bf552
-    - BL-2dd843
 structure:
   purpose: Namespaces, domains, and what each part of the library may import or run on
   entries:

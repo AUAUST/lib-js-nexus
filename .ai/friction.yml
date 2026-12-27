@@ -92,3 +92,8 @@ entries:
     tried: matching the source form of a callback in dist/options.mjs
     stopped: the bundler renames custom; two suite runs logged nothing until the pattern matched the minified form
     created: 2026-12-27T12:12:45Z
+  - id: FR-8848dd
+    subject: minified dist printed whole by grep
+    tried: grep a function in the built output
+    stopped: each file is one line, printed whole; grep -o or a source map lookup bounds it
+    created: 2026-12-27T12:29:55Z
