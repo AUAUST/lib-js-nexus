@@ -1,4 +1,5 @@
 export { ContractError } from "#versions/forms/errors/ContractError.ts";
+export { getAtPath } from "#versions/forms/utils/getAtPath.ts";
 export { getPathKeys } from "#versions/forms/utils/getPathKeys.ts";
 export { readFrom } from "#versions/forms/utils/readFrom.ts";
 export { recognise } from "#versions/forms/utils/recognise.ts";

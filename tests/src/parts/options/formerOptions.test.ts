@@ -1,14 +1,17 @@
 import {
+  array,
   check,
   date,
   exactOptional,
   integer,
+  maxLength,
   number,
   object,
   picklist,
   pipe,
   strictObject,
   string,
+  tuple,
 } from "valibot";
 import { describe, expect, test } from "vitest";
 
@@ -462,6 +465,104 @@ describe("a value in a former form", () => {
         findings: [{ kind: "upgraded" }, { kind: "unknown", option }],
       });
     }
+  });
+
+  describe("holding a list its schema shortens", () => {
+    const former = {
+      schema: object({ range: tuple([number()]) }),
+      upgrade({ range: [from] }: { readonly range: readonly [number] }) {
+        return {
+          value: { range: from },
+        };
+      },
+    };
+
+    test("is upgraded, naming the list, whatever type replaces it", () => {
+      const renamed = declareObject(
+        {
+          from: declare(number()),
+        },
+        {
+          former: [
+            {
+              schema: former.schema,
+              upgrade({
+                range: [from],
+              }: {
+                readonly range: readonly [number];
+              }) {
+                return {
+                  value: { from },
+                };
+              },
+            },
+          ],
+        },
+      );
+
+      const retyped = declareObject(
+        { range: declare(number()) },
+        { former: [former] },
+      );
+
+      const whole = declare(number(), {
+        former: [
+          {
+            schema: tuple([number()]),
+            upgrade([from]: readonly [number]) {
+              return { value: from };
+            },
+          },
+        ],
+      });
+
+      for (const [declaration, value, input, option] of [
+        [renamed, { range: [1, 9] }, { from: 1 }, ["range"]],
+        [retyped, { range: [1, 9] }, { range: 1 }, ["range"]],
+        [whole, [1, 9], 1, []],
+      ] as const) {
+        expect(read(declaration, state(value))).toMatchObject({
+          input,
+          findings: [{ kind: "upgraded" }, { kind: "unknown", option }],
+        });
+      }
+    });
+
+    test("is not mistaken for a current one refused for what it drops", () => {
+      const pair = declare(tuple([string(), number()]), {
+        former: [
+          {
+            schema: tuple([string()]),
+            upgrade([name]: readonly [string]) {
+              return {
+                value: [name, 0] as [string, number],
+              };
+            },
+          },
+        ],
+      });
+
+      const short = declare(pipe(array(string()), maxLength(1)), {
+        former: [
+          {
+            schema: tuple([string()]),
+            upgrade: ([name]: readonly [string]) => {
+              return { value: [name] };
+            },
+          },
+        ],
+      });
+
+      for (const [declaration, value, option] of [
+        [pair, ["a", "b"], ["1"]],
+        [short, ["a", "b"], []],
+      ] as const) {
+        expect(read(declaration, state(value))).toMatchObject({
+          input: "refused",
+          findings: [{ kind: "invalid", option }],
+        });
+      }
+    });
   });
 
   test("is read whether its members are in their former form or not", () => {

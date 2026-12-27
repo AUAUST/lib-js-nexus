@@ -97,3 +97,8 @@ entries:
     tried: grep a function in the built output
     stopped: each file is one line, printed whole; grep -o or a source map lookup bounds it
     created: 2026-12-27T12:29:55Z
+  - id: FR-13fb86
+    subject: reading an issue with gh
+    tried: gh issue view
+    stopped: hook refuses it; used metalbrain planning issue read
+    created: 2026-12-27T12:42:42Z

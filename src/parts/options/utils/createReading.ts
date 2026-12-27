@@ -1,7 +1,7 @@
-import { getAtPath } from "#parts/options/utils/getAtPath.ts";
 import { getMemberDeclaration } from "#parts/options/utils/getMemberDeclaration.ts";
 import { getMerge } from "#parts/options/utils/getMerge.ts";
 import { renderOptionPath } from "#parts/options/utils/renderOptionPath.ts";
+import { getAtPath } from "#versions/forms";
 import type { ObjectReading, OptionReading } from "#parts/options/apis";
 import type { Declaration } from "#parts/options/ports";
 import type {

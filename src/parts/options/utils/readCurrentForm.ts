@@ -3,10 +3,9 @@ import type { GenericSchema } from "valibot";
 import { uniqueBy } from "@auaust/toolkit/iterable";
 
 import { checkInput } from "#parts/options/utils/checkInput.ts";
-import { getAtPath } from "#parts/options/utils/getAtPath.ts";
 import { omitAtPath } from "#parts/options/utils/omitAtPath.ts";
+import { getAtPath, type Reading } from "#versions/forms";
 import type { OptionPath } from "#parts/options/types";
-import type { Reading } from "#versions/forms";
 
 /**
  * Reads `value` as an option's input in its current form, leaving out the keys

@@ -1,3 +1,6 @@
+import { isArray } from "@auaust/toolkit/array";
+
+import { getAtPath } from "#versions/forms/utils/getAtPath.ts";
 import { getPathKeys } from "#versions/forms/utils/getPathKeys.ts";
 import type { Forms, Reading } from "#versions/forms/types";
 
@@ -9,21 +12,50 @@ function startsWith(
 }
 
 /**
- * Whether `reading` ignores a field that the current form knows and refuses,
- * alone or with the others of the value holding it.
+ * How many items `output` keeps of the list `value` holds at `path`, `undefined`
+ * unless it drops some.
+ */
+function countKeptItems(
+  value: unknown,
+  output: unknown,
+  path: readonly string[],
+): number | undefined {
+  const written = getAtPath(value, path);
+  const kept = getAtPath(output, path);
+
+  return isArray(written) && isArray(kept) && kept.length < written.length
+    ? kept.length
+    : undefined;
+}
+
+/**
+ * Whether `reading` ignores a field of `value` that the current form knows and
+ * refuses, alone or with the others of the value holding it.
  */
 function ignoresRefused(
+  value: unknown,
   reading: Reading<unknown>,
   current: Reading<unknown>,
 ): boolean {
+  if (reading.issues !== undefined) {
+    return false;
+  }
+
   const unknown = (current.unknown ?? []).map(getPathKeys);
 
   return (reading.unknown ?? []).map(getPathKeys).some((ignored) => {
+    const kept = countKeptItems(value, reading.value, ignored);
+
     return (current.issues ?? []).some(({ path = [], isWhole = false }) => {
       const refused = getPathKeys(path);
 
+      const isIgnored = (
+        startsWith(refused, ignored) &&
+        (kept === undefined || Number(refused[ignored.length]) >= kept)
+      );
+
       return (
-        startsWith(refused, ignored) ||
+        isIgnored ||
         (isWhole &&
           startsWith(ignored, refused) &&
           !unknown.some((left) => startsWith(ignored, left)))
@@ -57,7 +89,7 @@ export function recognise(forms: Forms<unknown>, value: unknown): number {
     const reading = form.read(value);
     const unread = countUnread(reading);
 
-    if (unread >= fewest || ignoresRefused(reading, current)) {
+    if (unread >= fewest || ignoresRefused(value, reading, current)) {
       continue;
     }
 

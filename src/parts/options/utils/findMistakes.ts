@@ -4,9 +4,9 @@ import { uniqueBy } from "@auaust/toolkit/iterable";
 
 import { checkInput } from "#parts/options/utils/checkInput.ts";
 import { createFinding } from "#parts/options/utils/createFinding.ts";
-import { getAtPath } from "#parts/options/utils/getAtPath.ts";
 import { isUnderPath } from "#parts/options/utils/isUnderPath.ts";
 import { judgeStanding } from "#parts/options/utils/judgeStanding.ts";
+import { getAtPath } from "#versions/forms";
 import type {
   Finding,
   LayerMerge,

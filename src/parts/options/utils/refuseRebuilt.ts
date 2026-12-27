@@ -1,7 +1,11 @@
 import { isObject, isPlainObject } from "@auaust/toolkit";
 
-import { getAtPath } from "#parts/options/utils/getAtPath.ts";
-import { getPathKeys, type FormerForm, type Reading } from "#versions/forms";
+import {
+  getAtPath,
+  getPathKeys,
+  type FormerForm,
+  type Reading,
+} from "#versions/forms";
 
 function isUnlikeObject(value: unknown): boolean {
   return isObject(value) && !isPlainObject(value);

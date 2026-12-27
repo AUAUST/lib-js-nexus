@@ -1,8 +1,8 @@
 import { isPlainObject } from "@auaust/toolkit";
 
-import { getAtPath } from "#parts/options/utils/getAtPath.ts";
 import { isUnderPath } from "#parts/options/utils/isUnderPath.ts";
 import { mergeLayers } from "#parts/options/utils/mergeLayers.ts";
+import { getAtPath } from "#versions/forms";
 import type { LayerMerge, Resolution } from "#parts/options/types";
 
 /**

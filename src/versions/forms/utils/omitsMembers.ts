@@ -20,10 +20,7 @@ export function omitsMembers(
     (input instanceof Map && output instanceof Map) ||
     (input instanceof Set && output instanceof Set)
   ) {
-    return (
-      output.size < input.size ||
-      listOmitted([...input], [...output]).length > 0
-    );
+    return listOmitted([...input], [...output]).length > 0;
   }
 
   if (isArray(output) || !isPlainObject(output)) {

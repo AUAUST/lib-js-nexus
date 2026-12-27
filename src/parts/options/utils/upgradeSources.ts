@@ -1,8 +1,8 @@
-import { getAtPath } from "#parts/options/utils/getAtPath.ts";
 import { getMerge } from "#parts/options/utils/getMerge.ts";
 import { mergeLayers } from "#parts/options/utils/mergeLayers.ts";
 import { omitOverridden } from "#parts/options/utils/omitOverridden.ts";
 import { upgradeValue } from "#parts/options/utils/upgradeValue.ts";
+import { getAtPath } from "#versions/forms";
 import type { Declaration } from "#parts/options/ports";
 import type {
   OptionPath,

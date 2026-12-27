@@ -1,4 +1,16 @@
-import { map, number, object, optional, set, string, union } from "valibot";
+import {
+  array,
+  map,
+  number,
+  object,
+  optional,
+  pipe,
+  set,
+  string,
+  transform,
+  tuple,
+  union,
+} from "valibot";
 import { describe, expect, test } from "vitest";
 
 import { createForm } from "#tests/helpers/createForm.ts";
@@ -316,6 +328,81 @@ describe("readContribution", () => {
       expect(entries).toEqual([]);
 
       expect(findings).toMatchObject([{ kind: "essential" }]);
+    });
+  });
+
+  describe("given a list its schema may shorten", () => {
+    const pair = tuple([object({ x: optional(number()) })]);
+
+    const contract = {
+      ...skillContract,
+      current: resolveForm(
+        object({
+          pair: optional(pair),
+          pairs: optional(array(pair)),
+          held: optional(union([map(string(), pair), set(pair)])),
+          names: optional(
+            pipe(
+              array(string()),
+              transform((names) => {
+                return [...new Set(names)];
+              }),
+            ),
+          ),
+        }),
+      ),
+      former: [],
+      version: "1.0",
+    };
+
+    function readEntry(entry: unknown, essential: readonly string[] = []) {
+      return readContribution<unknown>(contract, contributor, {
+        version: "1.1",
+        essential,
+        entries: [entry],
+      });
+    }
+
+    test.for([
+      ["pair", { pair: [{ x: 1 }, { x: 2 }] }],
+      ["pairs", { pairs: [[{ x: 1 }], [{ x: 1 }, { x: 2 }]] }],
+      ["held", { held: new Map([["a", [{ x: 1 }, { x: 2 }]]]) }],
+      ["held", { held: new Set([[{ x: 1 }, { x: 2 }]]) }],
+      ["names", { names: ["a", "b", "a"] }],
+    ] as const)(
+      "names `%s` losing items of %o, or refuses it",
+      ([field, entry]) => {
+        const { entries, findings } = readEntry(entry);
+
+        expect(entries).toHaveLength(1);
+
+        expect(findings).toMatchObject([
+          {
+            kind: "unknown",
+            reason: expect.stringContaining(
+              `the field \`${field}\` is unknown and ignored`,
+            ),
+          },
+        ]);
+
+        for (const essential of [field, `${field}.1`]) {
+          expect(readEntry(entry, [essential])).toMatchObject({
+            entries: [],
+            findings: [{ kind: "essential" }],
+          });
+        }
+      },
+    );
+
+    test("names only what its items lose when it keeps them all", () => {
+      expect(
+        readEntry({ pair: [{ x: 1, y: 2 }], names: ["a", "b"] }).findings,
+      ).toMatchObject([
+        {
+          kind: "unknown",
+          reason: expect.stringContaining("the field `pair.y`"),
+        },
+      ]);
     });
   });
 

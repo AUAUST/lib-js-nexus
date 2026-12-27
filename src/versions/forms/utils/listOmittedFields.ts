@@ -6,7 +6,7 @@ import type { FieldPath } from "#versions/forms/types";
 
 /**
  * Lists the fields `input` holds and `output`, of its shape or rebuilt plain,
- * lacks at any depth, an object standing for those without a name.
+ * lacks at any depth, a list or object standing for those without a name.
  */
 export function listOmittedFields(
   input: unknown,
@@ -17,8 +17,12 @@ export function listOmittedFields(
     return [];
   }
 
-  // @debt a schema dropping items of a list goes unreported, their fields having no counterpart to compare
   if (isArray(input) && isArray(output)) {
+    if (output.length < input.length) {
+      return [path];
+    }
+
+    // @debt what items lose goes unreported when a schema adds items to their list, none having a sure counterpart
     return input.length === output.length
       ? input.flatMap((item: unknown, index) => {
           return listOmittedFields(item, output[index], [...path, index]);
