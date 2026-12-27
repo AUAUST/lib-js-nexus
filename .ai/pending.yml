@@ -6,8 +6,14 @@ entries:
     owner: AUAUST/lib-js-engrenage#1435
     created: 2026-12-26T22:54:45Z
   - id: PD-76f73d
-    subject: "options part, nexus #8 then #9"
-    what: 'once the review of 721afa6..efea9fb is committed, dispatch #8 and #9, briefed with sections 3 to 5 of .ai/reports/analyser-options.md and "For the options part" of worker-names.md'
-    why: a reviewer runs first
-    owner: "#8"
+    subject: "options part, nexus #9"
+    what: 'once #8 is committed, dispatch #9, briefed with sections 3 and 4 of .ai/reports/analyser-options.md, "For #8 and #9" of reviewer-registry.md and "For #9" of worker-options.md; then a boundary review'
+    why: "#8 is being built"
+    owner: "#9"
     created: 2026-12-26T22:54:45Z
+  - id: PD-7a88ea
+    subject: review left of the registry
+    what: "have the next boundary review also match the Tests cases of #3, #4 and #5, read the tests of src/parts/extensions and src/versions, and simplify"
+    why: the reviewer of 721afa6..efea9fb stopped at its limit
+    owner: "#9"
+    created: 2026-12-27T00:02:42Z

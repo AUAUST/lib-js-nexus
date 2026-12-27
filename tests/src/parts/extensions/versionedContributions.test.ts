@@ -200,7 +200,11 @@ describe("versioned contributions", () => {
       ...host,
       owns: {
         slots: {
-          skills: { ...skills, limit: 3 },
+          skills: {
+            ...skills,
+            limit: 3,
+            packages: { ...skills.packages, paths: [] },
+          },
         },
       },
     };
@@ -209,12 +213,18 @@ describe("versioned contributions", () => {
 
     expect(findings.map(({ kind, severity }) => [kind, severity])).toEqual([
       ["undeclared", "warning"],
+      ["undeclared", "warning"],
       ["unread", "warning"],
       ["unknown", "warning"],
     ]);
 
-    expect(findings[0]?.message).toContain("`limit`");
-    expect(findings[1]?.message).toContain('"skils" in its ./agents export');
+    expect(findings.map(({ message }) => message).join()).toContain("`limit`");
+
+    expect(findings.map(({ message }) => message).join()).toContain(
+      "`packages.paths`",
+    );
+
+    expect(findings[2]?.message).toContain('"skils" in its ./agents export');
   });
 
   test.each<[string, TestExtension["owns"]]>([

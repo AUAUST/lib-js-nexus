@@ -1,35 +1,8 @@
 import { flatMap, map } from "@auaust/toolkit/array";
-import { keys } from "@auaust/toolkit/object";
 
 import { listSlotDeclarations } from "#parts/extensions/utils/listSlotDeclarations.ts";
-import type {
-  ExtensionShape,
-  RegistryFinding,
-  SlotDeclaration,
-} from "#parts/extensions/types";
-
-// @debt only a declaration's own fields are compared: one unknown in its `packages`, `edges` or `former` passes unreported
-const knownFields: Readonly<
-  Record<
-    SlotDeclaration extends infer Declaration
-      ? Declaration extends unknown
-        ? keyof Declaration
-        : never
-      : never,
-    true
-  >
-> = {
-  kind: true,
-  formerNames: true,
-  stages: true,
-  edges: true,
-  nameScope: true,
-  loadedNames: true,
-  packages: true,
-  version: true,
-  entry: true,
-  former: true,
-};
+import { listUnknownFields } from "#parts/extensions/utils/listUnknownFields.ts";
+import type { ExtensionShape, RegistryFinding } from "#parts/extensions/types";
 
 function createFinding(
   kind: RegistryFinding["kind"],
@@ -66,11 +39,7 @@ export function observeExtension(
   const undeclared = flatMap(
     listSlotDeclarations([extension]),
     ([slot, declaration]) => {
-      const unknown = keys(declaration).filter((field) => {
-        return !Object.hasOwn(knownFields, field);
-      });
-
-      return map(unknown, (field) => {
+      return map(listUnknownFields(declaration), (field) => {
         return createFinding(
           "undeclared",
           name,
