@@ -8,6 +8,7 @@ import type {
   SlotDeclaration,
 } from "#parts/extensions/types";
 
+// @debt only a declaration's own fields are compared: one unknown in its `packages`, `edges` or `former` passes unreported
 const knownFields: Readonly<
   Record<
     SlotDeclaration extends infer Declaration

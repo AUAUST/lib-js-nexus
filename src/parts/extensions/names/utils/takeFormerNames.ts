@@ -1,4 +1,4 @@
-import { isArray, isPlainObject, isString } from "@auaust/toolkit";
+import { isArray, isObject, isPlainObject, isString } from "@auaust/toolkit";
 
 interface Taken {
   readonly entry: unknown;
@@ -11,7 +11,7 @@ function isNameList(value: unknown): value is readonly string[] {
 }
 
 function takeFrom(entry: unknown): Taken {
-  if (!isPlainObject(entry) || !Object.hasOwn(entry, "formerNames")) {
+  if (!isObject(entry) || !("formerNames" in entry)) {
     return {
       entry,
       formerNames: undefined,
@@ -19,24 +19,25 @@ function takeFrom(entry: unknown): Taken {
     };
   }
 
-  const { formerNames, ...rest }: Record<string, unknown> = entry;
+  const { formerNames, ...rest } = entry;
+  const unnamed: unknown = isPlainObject(entry) ? rest : entry;
 
   return isNameList(formerNames)
     ? {
-        entry: rest,
+        entry: unnamed,
         formerNames,
         isMalformed: false,
       }
     : {
-        entry: rest,
+        entry: unnamed,
         formerNames: undefined,
         isMalformed: formerNames !== undefined,
       };
 }
 
 /**
- * Parts what is contributed to a slot, a list or an object holding `entries`,
- * from the `formerNames` its entries state, which no form knows.
+ * Parts what is contributed to a slot from the `formerNames` its entries state,
+ * which no form knows; a class instance keeps its own, copying losing methods.
  */
 export function takeFormerNames(contributed: unknown): {
   /**

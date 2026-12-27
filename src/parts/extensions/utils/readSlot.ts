@@ -1,5 +1,6 @@
-import { isPlainObject } from "@auaust/toolkit";
-import { map } from "@auaust/toolkit/array";
+import { isPlainObject, isString } from "@auaust/toolkit";
+import { isArray, map } from "@auaust/toolkit/array";
+import { entries } from "@auaust/toolkit/object";
 
 import { describeContractError } from "#parts/extensions/utils/describeContractError.ts";
 import { resolveAcceptedRange, type Contract } from "#versions/contributions";
@@ -14,11 +15,39 @@ import type {
   SlotDeclaration,
 } from "#parts/extensions/types";
 
-const objectForm: Form<EntryShape> = {
+function isNameList(value: unknown): boolean {
+  return isArray(value) && value.every((name) => isString(name));
+}
+
+/**
+ * Reads the entries of a slot stating no form, checking what the registry reads.
+ */
+const entryForm: Form<EntryShape> = {
   read(value) {
-    return isPlainObject(value)
-      ? { value }
-      : { issues: [{ message: "it is no object" }] };
+    if (!isPlainObject(value)) {
+      return { issues: [{ message: "it is no object" }] };
+    }
+
+    const { name, stage, reads, produces }: Record<string, unknown> = value;
+
+    const issues = [
+      ...entries({ name, stage })
+        .filter(([, stated]) => {
+          return stated != null && !isString(stated);
+        })
+        .map(([field]) => {
+          return { message: "it is no text", path: [field] };
+        }),
+      ...entries({ reads, produces })
+        .filter(([, stated]) => {
+          return stated != null && !isNameList(stated);
+        })
+        .map(([field]) => {
+          return { message: "it is no list of names", path: [field] };
+        }),
+    ];
+
+    return issues.length === 0 ? { value } : { issues };
   },
 };
 
@@ -37,13 +66,14 @@ function createContract(
     version,
     // @debt a declaration read here has lost its entry type, so its form is cast back to give entries
     current: entry === undefined
-      ? objectForm
+      ? entryForm
       : (resolveForm(entry) as Form<EntryShape>),
     former: map(former, (stated) => {
       const form = resolveForm(stated.entry);
 
       return {
         read: (value: unknown) => form.read(value),
+        // @debt an upgrade that throws ends the load with its own error, naming neither package nor slot
         upgrade: (value: unknown) => stated.upgrade(value),
       };
     }),
@@ -86,6 +116,14 @@ export function readSlot<Extension extends ExtensionShape>(
   declaration: SlotDeclaration,
   findings: string[],
 ): DeclaredSlot<Extension> {
+  const { kind = "list" }: { readonly kind?: string } = declaration;
+
+  if (!["list", "bucket", "hook"].includes(kind)) {
+    findings.push(
+      `Slot "${slot}" of ${owner.name} is of kind "${kind}", which this copy of nexus does not know`,
+    );
+  }
+
   if (declaration.kind === "hook" || declaration.kind === "bucket") {
     if (
       "stages" in declaration ||

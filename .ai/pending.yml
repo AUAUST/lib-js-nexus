@@ -6,8 +6,8 @@ entries:
     owner: AUAUST/lib-js-engrenage#1435
     created: 2026-12-26T22:54:45Z
   - id: PD-76f73d
-    subject: "nexus #2, then the options part"
-    what: "check its Done when on what #3, #4 and #5 landed and close it; then dispatch #8 and #9, briefed with sections 3 to 5 of .ai/reports/analyser-options.md"
-    why: worker building them
-    owner: "#2"
+    subject: "options part, nexus #8 then #9"
+    what: 'once the review of 721afa6..efea9fb is committed, dispatch #8 and #9, briefed with sections 3 to 5 of .ai/reports/analyser-options.md and "For the options part" of worker-names.md'
+    why: a reviewer runs first
+    owner: "#8"
     created: 2026-12-26T22:54:45Z

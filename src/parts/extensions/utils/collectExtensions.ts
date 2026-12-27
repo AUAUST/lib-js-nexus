@@ -156,7 +156,8 @@ export function collectExtensions<
     ...ownership,
     ...declaration,
     ...naming.findings,
-    ...new Set([...reading, ...contribution]),
+    ...reading,
+    ...contribution,
     ...misnamed,
     ...map(refusals, ({ message }) => message),
     ...flatMap(ordered, (slot) => slot.findings),
@@ -164,7 +165,7 @@ export function collectExtensions<
 
   if (findings.length > 0) {
     throw new ExtensionsError(
-      `Invalid extensions:\n${findings.join("\n")}`,
+      `Invalid extensions:\n${[...new Set(findings)].join("\n")}`,
       refusals,
     );
   }

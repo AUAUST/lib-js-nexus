@@ -23,18 +23,17 @@ function hidesUnknownFields(
       return { ...entry, [plantedField]: true };
     });
 
-  const { findings } = readContribution(
-    contract,
-    { name: contract.owner.name },
-    { version, entries: planted },
-  );
+  return planted.some((entry) => {
+    const { findings } = readContribution(
+      contract,
+      { name: contract.owner.name },
+      { version, entries: [entry] },
+    );
 
-  return (
-    planted.length > 0 &&
-    !findings.some(({ kind, reason }) => {
+    return !findings.some(({ kind, reason }) => {
       return kind === "unknown" && reason.includes(plantedField);
-    })
-  );
+    });
+  });
 }
 
 function checkSample(

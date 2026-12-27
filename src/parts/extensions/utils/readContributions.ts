@@ -1,4 +1,4 @@
-import { isArray } from "@auaust/toolkit";
+import { isArray, isObject } from "@auaust/toolkit";
 import { entries, fromEntries } from "@auaust/toolkit/object";
 
 import { takeFormerNames } from "#parts/extensions/names";
@@ -9,6 +9,16 @@ import type {
   EntryShape,
   ExtensionShape,
 } from "#parts/extensions/types";
+
+function partObjects(entries: readonly unknown[]) {
+  const [positions = [], others = []] = [true, false].map((expected) => {
+    return [...entries.keys()].filter((position) => {
+      return isObject(entries[position]) === expected;
+    });
+  });
+
+  return { positions, others };
+}
 
 /**
  * Reads what each of `extensions` contributes to the current form of its slot.
@@ -58,7 +68,9 @@ export function readContributions<Extension extends ExtensionShape>(
       malformed,
     } = takeFormerNames(written);
 
-    if (!leavesOut(extension, slot)) {
+    const isLeftOut = leavesOut(extension, slot);
+
+    if (!isLeftOut) {
       for (const position of malformed) {
         findings.add(
           `${extension.name}'s entry ${position} in slot "${slot}" states \`formerNames\` that are no list of names`,
@@ -83,10 +95,23 @@ export function readContributions<Extension extends ExtensionShape>(
 
     if (declared?.contract === undefined) {
       if (isArray(contributed)) {
-        return keepNames(contributed, (index) => index);
+        const { positions, others } = partObjects(contributed);
+
+        if (!isLeftOut) {
+          for (const position of others) {
+            findings.add(
+              `${extension.name}'s entry ${position} in slot "${slot}" is no object`,
+            );
+          }
+        }
+
+        return keepNames(
+          positions.map((position): EntryShape => contributed[position]),
+          (index) => positions[index],
+        );
       }
 
-      if (declared !== undefined && !leavesOut(extension, slot)) {
+      if (declared !== undefined && !isLeftOut) {
         findings.add(
           `${extension.name} contributes to slot "${slot}" something else than a list, all a slot of functions or modules takes`,
         );
@@ -102,7 +127,7 @@ export function readContributions<Extension extends ExtensionShape>(
         contributed,
       );
 
-      if (!leavesOut(extension, slot)) {
+      if (!isLeftOut) {
         reported.push(...reading.findings);
       }
 

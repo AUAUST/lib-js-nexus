@@ -38,25 +38,36 @@ type SlotNames = ReadonlyMap<string, readonly EntryNames[]>;
 type ReadNames = (slot: string, entry: EntryShape) => EntryNames | undefined;
 
 /**
- * Reads the names of each entry once, so that they compare by identity.
+ * Reads the names of each entry of a slot once, so that they compare by identity.
  */
 function createNameReader(
+  extensions: readonly ExtensionShape[],
   nameScopes: ReadonlyMap<string, string | undefined>,
   formerNames: ReadonlyMap<EntryShape, readonly string[]>,
 ): ReadNames {
-  const known = new Map<EntryShape, EntryNames | undefined>();
+  const contributed = flatMap(extensions, (extension) => {
+    return entries(readContributed(extension));
+  });
+
+  const known = new Map(
+    [...Map.groupBy(contributed, ([slot]) => slot)].map(([slot, lists]) => {
+      const names = flatMap(lists, ([, list]) => {
+        return map(list, (entry) => {
+          const read = readEntryNames(
+            { entry, formerNames: formerNames.get(entry) ?? [] },
+            nameScopes.get(slot),
+          );
+
+          return [entry, read] as const;
+        });
+      });
+
+      return [slot, new Map(names)] as const;
+    }),
+  );
 
   return (slot, entry) => {
-    if (!known.has(entry)) {
-      const names = readEntryNames(
-        { entry, formerNames: formerNames.get(entry) ?? [] },
-        nameScopes.get(slot),
-      );
-
-      known.set(entry, names);
-    }
-
-    return known.get(entry);
+    return known.get(slot)?.get(entry);
   };
 }
 
@@ -313,7 +324,7 @@ export function chooseContributions<Extension extends ExtensionShape>(
     }),
   );
 
-  const readNames = createNameReader(nameScopes, formerNames);
+  const readNames = createNameReader(extensions, nameScopes, formerNames);
 
   const registered = map(extensions, (extension) => extension.name);
 

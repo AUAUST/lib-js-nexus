@@ -9,6 +9,7 @@ import { flatMap } from "@auaust/toolkit/array";
 import { entries, keys } from "@auaust/toolkit/object";
 
 import { listSlotDeclarations } from "#parts/extensions/utils/listSlotDeclarations.ts";
+import { loadLazy } from "#parts/extensions/utils/loadLazy.ts";
 import type {
   EntryShape,
   ExtensionShape,
@@ -231,7 +232,7 @@ export async function loadPackageContributions(
       continue;
     }
 
-    const payload = await located.load();
+    const payload = await loadLazy(located);
 
     if (!isPlainObject(payload)) {
       findings.push(`its ./${path} export has no object as default export`);
