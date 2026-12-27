@@ -1,7 +1,0 @@
-entries:
-  - id: PD-42dec2
-    subject: "handoff of engrenage #1435"
-    what: 'resume prompt for engrenage once the options review is committed: backlog entries BL-23985a, BL-98b3c9, BL-cee1cd, BL-7ad663, section 2 of analyser-options.md, "Adoption" of worker-versions-names.md, worker-names.md, worker-options.md and worker-former-options.md'
-    why: needs the options entry
-    owner: AUAUST/lib-js-engrenage#1435
-    created: 2026-12-26T22:54:45Z
