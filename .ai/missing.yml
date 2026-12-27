@@ -32,3 +32,8 @@ entries:
     need: telling whether a map member survives in a rebuilt object
     instead: "src/versions/forms/utils/holdsValue.ts, one-way: the output may hold more"
     created: 2026-12-27T13:04:19Z
+  - id: MI-7fc2f7
+    subject: one-to-one matching between two lists
+    need: whether each item of a list or set survives in another, in any order
+    instead: src/versions/forms/utils/matchesEach.ts
+    created: 2026-12-27T13:38:52Z

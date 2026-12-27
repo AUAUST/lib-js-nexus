@@ -1,13 +1,9 @@
 import { isPropertyKey } from "@auaust/toolkit";
 import { isArray } from "@auaust/toolkit/array";
-import {
-  entries,
-  getOwn,
-  isObject,
-  isPlainObject,
-} from "@auaust/toolkit/object";
+import { getOwn, isObject, isPlainObject, keys } from "@auaust/toolkit/object";
 
 import { isOpaque } from "#versions/forms/utils/isOpaque.ts";
+import { matchesEach } from "#versions/forms/utils/matchesEach.ts";
 
 type Collection = ReadonlyMap<unknown, unknown> | ReadonlySet<unknown>;
 
@@ -31,13 +27,14 @@ function holdsMembers(output: object, input: Collection): boolean {
 
   return (
     kept.length === input.size &&
-    [...input].every((member) => kept.some((item) => holdsValue(item, member)))
+    matchesEach([...input], kept, (member, item) => holdsValue(item, member))
   );
 }
 
 /**
- * Whether `output` is `input`, equals it, or holds each of its fields or members
- * with the same value at any depth; never when `input` hides what it holds.
+ * Whether `output` holds with the same value, at any depth, each field or
+ * member of `input` and each getter of its it reads; never when `input`
+ * hides what it holds.
  */
 export function holdsValue(output: unknown, input: unknown): boolean {
   if (Object.is(output, input)) {
@@ -65,7 +62,12 @@ export function holdsValue(output: unknown, input: unknown): boolean {
     return false;
   }
 
-  return entries(input).every(([key, value]) => {
-    return holdsValue(getOwn(output, key), value);
+  const shown: readonly string[] = [
+    ...keys(input),
+    ...keys(output).filter((key) => key in input),
+  ];
+
+  return shown.every((key) => {
+    return holdsValue(getOwn(output, key), Reflect.get(input, key));
   });
 }

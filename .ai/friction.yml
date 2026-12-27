@@ -113,3 +113,13 @@ entries:
     tried: finding a source function by name in dist to log its calls
     stopped: names are gone; logged from a temporary source build instead
     created: 2026-12-27T13:22:41Z
+  - id: FR-b8722f
+    subject: void expression lint on a getOwn result
+    tried: getOwn(output, key) with keys of an `object`
+    stopped: the key is typed never, so the result is undefined; the message names no argument, two wrong edits before typing the keys as text
+    created: 2026-12-27T13:38:55Z
+  - id: FR-57238f
+    subject: zsh-only expansion refused by the shell guard
+    tried: a word-splitting expansion of a file list
+    stopped: the hook refused the whole command; passed each path quoted
+    created: 2026-12-27T13:38:57Z

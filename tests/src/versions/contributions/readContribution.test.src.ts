@@ -285,6 +285,11 @@ describe("readContribution", () => {
         since: optional(date(), new Date(0)),
         tags: optional(set(string()), new Set(["a"])),
         names: optional(array(string()), ["a"]),
+        site: optional(object({ href: string() }), { href: "https://a.ch/" }),
+        sizes: optional(
+          set(object({ x: optional(number()) })),
+          new Set([{ x: 1 }, { x: 2 }]),
+        ),
         box: optional(
           union([
             map(string(), object({ x: number() })),
@@ -335,6 +340,16 @@ describe("readContribution", () => {
         new Map([["since", new Hidden()]]),
         "what an entry holds",
       ],
+      [
+        "a map holding an instance whose getter a default replaces",
+        new Map([["site", new URL("https://b.ch")]]),
+        "what an entry holds",
+      ],
+      [
+        "a map holding a set of which a default holds one member",
+        new Map([["sizes", new Set([{ x: 1 }, { x: 1 }])]]),
+        "what an entry holds",
+      ],
     ] as const)("names what is left out of %s", ([, entry, named]) => {
       const { entries, findings } = readEntry(entry);
 
@@ -358,6 +373,8 @@ describe("readContribution", () => {
           ["since", new Date(0)],
           ["tags", new Set(["a"])],
           ["names", ["a"]],
+          ["site", new URL("https://a.ch")],
+          ["sizes", new Set([{ x: 2 }, { x: 1 }])],
         ]),
       ],
       ["an empty map", new Map()],
@@ -516,27 +533,30 @@ describe("readContribution", () => {
 
       test.for([
         ["equals the item losing a part", whole, [{ x: 0, y: 0 }]],
-        ["lacks a field of items kept", { x: 0 }, [{ x: 1, z: 2 }, { x: 2 }]],
+        ["lacks a field of items kept", { x: 0 }, [{ x: 1 }, { x: 1, z: 2 }]],
         ["holds every field of items converted", whole, [{ x: "1" }]],
         [
           "lacks a field of one kept beside one converted",
           { x: 0 },
           [{ x: 1, z: 2 }, { x: "2" }],
         ],
-      ] as const)("finds nothing when the default %s", ([, added, list]) => {
-        const readList = createEntryReader(
-          object({
-            list: pipe(
-              array(kept),
-              transform((items) => {
-                return [...items, added];
-              }),
-            ),
-          }),
-        );
+      ] as const)(
+        "finds nothing in a list put in another order when the default %s",
+        ([, added, list]) => {
+          const readList = createEntryReader(
+            object({
+              list: pipe(
+                array(kept),
+                transform((items) => {
+                  return [...items.toReversed(), added];
+                }),
+              ),
+            }),
+          );
 
-        expect(readList({ list }).findings).toEqual([]);
-      });
+          expect(readList({ list }).findings).toEqual([]);
+        },
+      );
     });
 
     test("names only what its items lose when it keeps them all", () => {

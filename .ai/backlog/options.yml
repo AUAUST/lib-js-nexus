@@ -35,14 +35,3 @@ entries:
     why: forms name the whole list when a schema drops items or parts of them, and maps and sets alike
     want: the message tells a value read in part from one left out
     created: 2026-12-27T13:04:22Z
-  - id: BL-ee0014
-    title: An item a schema leaves out whole while adding others can go unnamed
-    sites:
-      - src/versions/forms/utils/omitsItemParts.ts
-    why: A text item, or an object whose fields all kept ones hold, cannot be told from one converted
-    done: Such a loss is named, or accepted as a decision, before the first release
-    facts:
-      - A schema turning ["a", "b"] into ["a", "d", "d"] reads it with no unknown field, run on nexus 2026-12-27
-    related:
-      - BL-0664d3
-    created: 2026-12-27T13:22:36Z
