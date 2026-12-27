@@ -9,3 +9,13 @@ entries:
     need: engrenage and metalbrain check data that is no configuration
     instead: validate in foundation/options of both, 73 lines, outside the purpose of nexus
     created: 2026-12-26T23:46:11Z
+  - id: MI-5e89e0
+    subject: error class recognised across installed copies
+    need: an error another copy of a package throws passes instanceof
+    instead: Symbol.hasInstance by name in OptionsError and ContractError
+    created: 2026-12-27T09:11:40Z
+  - id: MI-ee3f54
+    subject: returning what a call throws
+    need: tests comparing two thrown errors
+    instead: catchFrom in tests/src/parts/options/copies.test.dist.ts
+    created: 2026-12-27T09:11:41Z

@@ -76,3 +76,8 @@ entries:
     tried: an echo separator of equals signs; an unquoted --include glob
     stopped: refused by hook, then no match; quoted and reran
     created: 2026-12-27T04:28:46Z
+  - id: FR-81c495
+    subject: shell directory kept between commands
+    tried: relative paths in a second command of the same batch
+    stopped: an earlier cd had moved the shell; rerun from the root
+    created: 2026-12-27T09:11:37Z

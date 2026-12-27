@@ -1,26 +1,44 @@
-import { cpSync, symlinkSync } from "node:fs";
-import { pathToFileURL } from "node:url";
-
-import { number, string } from "valibot";
 import { expect, test } from "vitest";
 
 import * as installed from "@auaust/nexus/options";
 
-import { createTemporaryProject } from "#tests/helpers/createTemporaryProject.ts";
+import { installOtherCopy } from "#tests/helpers/installOtherCopy.ts";
+import { ownCopy } from "#tests/helpers/ownCopy.ts";
+
+type Copy = typeof ownCopy;
+
+function state(value: unknown): installed.ReadingOptions {
+  return {
+    owner: {
+      name: "tool",
+    },
+    sources: [
+      {
+        name: "tool.config.ts",
+        kind: "statement",
+        value,
+      },
+    ],
+    report() {},
+  };
+}
+
+function catchFrom(run: () => unknown): unknown {
+  try {
+    run();
+  } catch (error) {
+    return error;
+  }
+}
 
 test("reads a declaration made through another installed copy", async () => {
-  const { resolve } = createTemporaryProject({
-    "package.json": JSON.stringify({ type: "module" }),
-  });
-
-  cpSync("dist", resolve("dist"), { recursive: true });
-  symlinkSync(`${process.cwd()}/node_modules`, resolve("node_modules"));
-
-  const other = (await import(
-    pathToFileURL(resolve("dist/options.mjs")).href
-  )) as typeof installed;
+  const {
+    options: other,
+    valibot: { number, string },
+  } = await installOtherCopy();
 
   expect(other.declareObject).not.toBe(installed.declareObject);
+  expect(number).not.toBe(ownCopy.valibot.number);
 
   const number0 = other.declare(number(), {
     optional: { value: 0 },
@@ -54,19 +72,7 @@ test("reads a declaration made through another installed copy", async () => {
 
   const renamed = other.declareObject({ retries });
 
-  const { input } = installed.readOptions(renamed, {
-    owner: {
-      name: "tool",
-    },
-    sources: [
-      {
-        name: "tool.config.ts",
-        kind: "statement",
-        value: { attempts: "3" },
-      },
-    ],
-    report() {},
-  });
+  const { input } = installed.readOptions(renamed, state({ attempts: "3" }));
 
   expect(input).toEqual({ retries: 3 });
 
@@ -91,4 +97,86 @@ test("reads a declaration made through another installed copy", async () => {
   });
 
   expect(entry("size").resolve(undefined)).toEqual({ width: 3, height: 2 });
+});
+
+test("reads every kind of option another copy declares, among its own", async () => {
+  const {
+    options: other,
+    valibot: { picklist, string },
+  } = await installOtherCopy();
+
+  const options = installed.declareObject({
+    tools: other.declareList(picklist(["a", "b", "c"]), {
+      optional: { value: ["a", "b"] },
+    }),
+    named: other.declareRecord(
+      string(),
+      other.declareReference(() => other.declare(string())),
+    ),
+    unset: other.declare(string(), {
+      optional: other.unset("nothing"),
+    }),
+  });
+
+  const { resolve } = installed.readOptions(
+    options,
+    state({
+      tools: { append: "c" },
+      named: { x: "y" },
+    }),
+  );
+
+  expect(resolve(undefined)).toEqual({
+    tools: ["a", "b", "c"],
+    named: { x: "y" },
+    unset: undefined,
+  });
+});
+
+test("refuses values as if the declaration were its own", async () => {
+  function refuseFrom({
+    options: { declareObject, declare },
+    valibot: { number },
+  }: Copy) {
+    const declaration = declareObject({ width: declare(number()) });
+
+    return catchFrom(() => {
+      return installed.readOptions(
+        declaration,
+        state({ widht: 1, width: "2" }),
+      );
+    });
+  }
+
+  const refusal = refuseFrom(await installOtherCopy());
+
+  expect(refusal).toBeInstanceOf(installed.OptionsError);
+  expect(refusal).toEqual(refuseFrom(ownCopy));
+});
+
+test("tells an option another copy refuses as it resolves as its own", async () => {
+  function refuseFrom({ options: { declare }, valibot: { string } }: Copy) {
+    const inner = declare(string(), {
+      optional: { value: "" },
+      adjust() {
+        throw new Error("no such tool");
+      },
+    });
+
+    const outer = installed.declare(ownCopy.valibot.string(), {
+      optional: { value: "" },
+      adjust(input, _fallback, resolution) {
+        return inner.resolve(input, resolution);
+      },
+    });
+
+    return catchFrom(() => {
+      return installed.readOptions(outer, state("a")).resolve(undefined);
+    });
+  }
+
+  const refusal = refuseFrom(await installOtherCopy());
+
+  expect(refusal).toBeInstanceOf(installed.OptionsError);
+  expect(refusal).toEqual(refuseFrom(ownCopy));
 });
