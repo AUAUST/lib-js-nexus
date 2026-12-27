@@ -1,5 +1,11 @@
 # @auaust/nexus
 
+## 0.0.2
+
+### Patch Changes
+
+- Add the `@auaust/nexus/surfaces` entry, opening the versioned entry an installed package offers with the functions named, or telling why it cannot and which package to update (f30afae59)
+
 ## 0.0.1
 
 ### Patch Changes
