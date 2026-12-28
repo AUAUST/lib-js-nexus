@@ -23,9 +23,10 @@ export interface Registry<Extension extends ExtensionShape, Scope = unknown> {
    */
   readonly extensions: readonly Extension[];
   /**
-   * What the user may have to act on in this load, each warning and notice once,
-   * by key, former names the config writes, then in registration order: nexus
-   * prints none. A later `select` stating where its name is written may add one.
+   * What the user may have to act on in this load, each refusal the tool goes on
+   * without, warning and notice once, by key, former names the config writes,
+   * then in registration order: nexus prints none. A later `select` stating where
+   * its name is written may add one.
    */
   readonly findings: readonly Finding[];
   /**
@@ -59,7 +60,7 @@ export interface Registry<Extension extends ExtensionShape, Scope = unknown> {
   ): readonly RegisteredEntry<Extension, EntryOf<Extension, Slot>>[];
   /**
    * The contributions to `slot` the project's choices leave out, in registration
-   * order, active or not; one no form reads is absent.
+   * order, active or not; one refused is absent, only `findings` telling of it.
    *
    * @throws When `slot` is unknown.
    */

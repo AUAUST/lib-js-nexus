@@ -28,12 +28,15 @@ import type {
   RegisteredEntry,
   UncheckedName,
 } from "#parts/extensions/types";
+import type { Finding as ContributionFinding } from "#versions/contributions";
 
 interface Checked {
   readonly findings: readonly string[];
   readonly renamed: readonly RenamedFinding[];
   readonly unchecked: readonly UncheckedName[];
 }
+
+type Refusal = Pick<ContributionFinding, "source" | "place">;
 
 type SlotNames = ReadonlyMap<string, readonly EntryNames[]>;
 
@@ -115,6 +118,22 @@ function listKeys(
     names.name,
     ...former.filter((key) => findNamedEntries(covered, key).includes(names)),
   ];
+}
+
+/**
+ * The slots refusing something of `extensions`, in which a name may look absent.
+ */
+function listRefusedSlots(
+  refusals: readonly Refusal[],
+  extensions: readonly ExtensionShape[],
+): ReadonlySet<string> {
+  const names = new Set(map(extensions, ({ name }) => name));
+
+  return new Set(
+    flatMap(refusals, ({ source, place }) => {
+      return names.has(source) ? [place] : [];
+    }),
+  );
 }
 
 function checkEntryName(
@@ -262,14 +281,14 @@ export function chooseContributions<Extension extends ExtensionShape>(
   extensions: readonly Extension[],
   {
     choices,
-    refusedSlots,
+    refusals,
     formerNames,
   }: {
     choices: ReadonlyMap<string, ResolvedChoice>;
     /**
-     * The slots refusing some contribution, in which a name may look absent.
+     * What slots refuse, `source` naming the extension and `place` the slot.
      */
-    refusedSlots: ReadonlySet<string>;
+    refusals: readonly Refusal[];
     /**
      * The former names entries state, by entry.
      */
@@ -341,7 +360,7 @@ export function chooseContributions<Extension extends ExtensionShape>(
           stated,
           listOffered(covered, readNames),
           loadedSlots,
-          refusedSlots,
+          listRefusedSlots(refusals, covered),
         )
       : {
           findings: [

@@ -15,6 +15,10 @@ import { collectSkills } from "#tests/helpers/collectSkills.ts";
 import { listGuestPackage } from "#tests/helpers/listGuestPackage.ts";
 import type { SkillExtension } from "#tests/helpers/SkillExtension.ts";
 
+type LeavesOutRefused = NonNullable<
+  NonNullable<Parameters<typeof collectSkills>[2]>["leavesOutRefused"]
+>;
+
 const versionedHook = { kind: "hook", version: "2.0" } as const;
 
 const upgradeSkill = ({ title }: { readonly title: string }) => {
@@ -351,6 +355,213 @@ describe("versioned contributions", () => {
     ],
   ])("refuse a declaration when %s", (message, owns = {}) => {
     expect(() => collectSkills([{ name: "owner", owns }])).toThrow(message);
+  });
+});
+
+describe("a refusal the tool goes on without", () => {
+  const byOwner: LeavesOutRefused = ({ update, owner }) => {
+    return update === owner.name;
+  };
+
+  const everything: LeavesOutRefused = () => true;
+
+  const partial = {
+    name: "partial",
+    contributes: {
+      skills: {
+        version: "2.1",
+        entries: [
+          {
+            name: "read",
+          },
+          {
+            name: 4,
+            formerNames: { since: "2.1" },
+          },
+        ] as never,
+      },
+    },
+  };
+
+  const newer = {
+    name: "newer",
+    contributes: {
+      skills: {
+        version: "3.0",
+        entries: [
+          {
+            name: "a",
+            formerNames: { since: "3.0" },
+          },
+        ] as never,
+      },
+      rules: [
+        {
+          name: "strict",
+        },
+      ],
+    },
+  };
+
+  const malformed = {
+    name: "malformed",
+    contributes: { skills: "none" as never },
+  };
+
+  const other = {
+    name: "other",
+    contributes: {
+      skills: { version: "2.0", entries: [{ name: "writing" }] },
+    },
+  };
+
+  const opening = {
+    ...host,
+    owns: {
+      slots: {
+        ...host.owns.slots,
+        rules: {},
+      },
+    },
+  };
+
+  test("leaves out its entry or contribution alone, and is reported", () => {
+    const registry = collectSkills(
+      [opening, newer, partial, other],
+      {},
+      { leavesOutRefused: byOwner },
+    );
+
+    expect(registry.extensions.map(({ name }) => name)).toEqual([
+      "host",
+      "newer",
+      "partial",
+      "other",
+    ]);
+
+    expect(
+      registry.registered("skills").map(({ entry }) => entry.name),
+    ).toEqual(["read", "writing"]);
+
+    expect(registry.registered("rules")).toHaveLength(1);
+    expect(registry.leftOut("skills")).toEqual([]);
+
+    const refused = registry.findings.flatMap((finding) => {
+      return finding.severity === "refusal"
+        ? [[finding.source, finding.place, finding.kind, finding.update]]
+        : [];
+    });
+
+    expect(refused).toEqual([
+      ["newer", "skills", "newer", "@host/tool"],
+      ["partial", "skills", "unreadable", "@host/tool"],
+    ]);
+  });
+
+  test("is no reason of the failure another refusal causes", () => {
+    expect(() => {
+      return collectSkills(
+        [opening, newer, malformed],
+        {},
+        { leavesOutRefused: byOwner },
+      );
+    }).toThrow(
+      expect.objectContaining({
+        message: expect.not.stringMatching(/newer|formerNames/u),
+        findings: [
+          expect.objectContaining({ kind: "malformed", source: "malformed" }),
+        ],
+      }),
+    );
+  });
+
+  test("still fails the load for the malformed names of an entry read", () => {
+    const named = {
+      name: "named",
+      contributes: {
+        skills: {
+          version: "2.0",
+          entries: [{ name: "a", formerNames: "b" }, { name: 4 }] as never,
+        },
+      },
+    };
+
+    expect(() => {
+      return collectSkills([host, named], {}, { leavesOutRefused: everything });
+    }).toThrow('Invalid extensions:\nnamed\'s entry 0 in slot "skills" states');
+  });
+
+  test.each(["newer", "partial", "*"])(
+    "excuses the names a choice of `%s` may give what is left out",
+    (covering) => {
+      const registry = collectSkills(
+        [opening, newer, partial, other],
+        {
+          [covering]: {
+            skills: { absent: false },
+          },
+        },
+        {
+          leavesOutRefused: everything,
+        },
+      );
+
+      expect(registry.registered("skills")).toHaveLength(2);
+    },
+  );
+
+  test("hides no wrong name of a choice covering other extensions", () => {
+    expect(() => {
+      return collectSkills(
+        [opening, newer, other],
+        {
+          other: {
+            skills: { writting: false },
+          },
+        },
+        {
+          leavesOutRefused: everything,
+        },
+      );
+    }).toThrow(
+      'Invalid extension choices:\nextensions["other"]["skills"] names "writting"',
+    );
+  });
+
+  test("excuses the names of a slot knowing them once loaded", () => {
+    const loading = {
+      ...host,
+      owns: {
+        slots: {
+          skills: { ...host.owns.slots.skills, loadedNames: true },
+        },
+      },
+    };
+
+    const offered = [
+      {
+        extension: "other",
+        names: { writing: true },
+      },
+    ];
+
+    function chooseNames(covering: string) {
+      return collectSkills(
+        [loading, refusedPart("part"), other],
+        {
+          [covering]: {
+            skills: { absent: false },
+          },
+        },
+        {
+          leavesOutRefused: everything,
+        },
+      ).chooseNames("skills", offered);
+    }
+
+    expect(chooseNames("*")).toEqual([["writing"]]);
+    expect(chooseNames("part")).toEqual([["writing"]]);
+    expect(() => chooseNames("other")).toThrow('names "absent"');
   });
 });
 

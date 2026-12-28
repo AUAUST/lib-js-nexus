@@ -27,3 +27,8 @@ entries:
     happened: the surface protocol read the caller manifest until the user asked why; naming the functions made it needless
     expected: each part checked against the goal before proposing it, twice over
     created: 2026-12-27T20:38:00Z
+  - id: IL-41e56c
+    subject: foreign issue edited as a draft
+    happened: offered and drafted body edits of a metalbrain issue from nexus; the draft check refused
+    expected: state only symptoms and outcomes, as a comment
+    created: 2026-12-27T21:06:59Z

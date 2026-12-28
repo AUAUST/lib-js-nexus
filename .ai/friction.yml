@@ -157,3 +157,8 @@ entries:
     tried: running node@24 and pnpm after brew install node@22
     stopped: simdjson upgraded past what node@24 linked; fixed by brew upgrade node@24
     created: 2026-12-27T20:54:53Z
+  - id: FR-cf3757
+    subject: zsh-only syntax in a Bash call
+    tried: a long heredoc script followed by a zsh word-splitting expansion
+    stopped: the shell guard refused the whole command; resent it in POSIX sh
+    created: 2026-12-28T17:01:03Z

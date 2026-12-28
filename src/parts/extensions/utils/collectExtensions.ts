@@ -18,10 +18,13 @@ import { readSlots } from "#parts/extensions/utils/readSlots.ts";
 import { resolveNames } from "#parts/extensions/utils/resolveNames.ts";
 import type { Registry } from "#parts/extensions/apis";
 import type {
+  DeclaredSlot,
   ExtensionShape,
   Finding,
+  LabelledEntry,
   StatedChoice,
 } from "#parts/extensions/types";
+import type { Finding as ContributionFinding } from "#versions/contributions";
 
 function findRepeatedNames(
   extensions: readonly ExtensionShape[],
@@ -46,13 +49,30 @@ function leavesOutSlot(
   );
 }
 
+function orderSlot<Extension extends ExtensionShape>(
+  { slot, policy, stages, edges }: DeclaredSlot<Extension>,
+  items: readonly LabelledEntry<Extension>[],
+  matches: (read: string, produced: string) => boolean,
+): ReturnType<typeof orderListSlot<LabelledEntry<Extension>>> {
+  return policy === "list"
+    ? orderListSlot({
+        slot,
+        stages,
+        edges,
+        items,
+        matches,
+      })
+    : { order: items, findings: [] };
+}
+
 /**
  * Collects the extensions a project registers, in that order, loading no hook or
  * module and evaluating no activation.
  *
  * @throws {Error} A choice names what no extension offers.
  * @throws {ExtensionsError} The extensions break a rule of ownership, requirement
- * or slot, or a contribution cannot be read; each finding is listed.
+ * or slot, or a contribution is refused and `leavesOutRefused` does not leave it
+ * out; each reason is listed.
  */
 export function collectExtensions<
   Extension extends ExtensionShape,
@@ -61,6 +81,7 @@ export function collectExtensions<
   listed: readonly Extension[],
   {
     choices: stated = new Map(),
+    leavesOutRefused = () => false,
     matches = (read, produced) => read === produced,
     ...activation
   }: {
@@ -68,6 +89,11 @@ export function collectExtensions<
      * What the project takes of each extension, by name; `*` serves those silent.
      */
     choices?: ReadonlyMap<string, StatedChoice>;
+    /**
+     * Whether to go on without the entry or contribution refused, then told in
+     * the registry's `findings`; never by default.
+     */
+    leavesOutRefused?(refusal: ContributionFinding): boolean;
     /**
      * Whether an extension is active in the scope a read passes; called
      * again on each read.
@@ -101,10 +127,12 @@ export function collectExtensions<
     extensions: read,
     formerNames,
     reported,
+    stopping,
     findings: reading,
-  } = readContributions(naming.extensions, slots, { leavesOut });
-
-  const refusals = reported.filter(({ severity }) => severity === "refusal");
+  } = readContributions(naming.extensions, slots, {
+    leavesOut,
+    leavesOutRefused,
+  });
 
   const {
     extensions,
@@ -115,12 +143,12 @@ export function collectExtensions<
   } = chooseContributions(read, {
     choices,
     formerNames,
-    refusedSlots: new Set(map(refusals, ({ place }) => place)),
+    refusals: reported.filter(({ severity }) => severity === "refusal"),
   });
 
   const misnamed = [...naming.misnamed, ...unmatched];
 
-  if (refusals.length === 0) {
+  if (stopping.length === 0) {
     refuseChoices(misnamed);
   }
 
@@ -134,15 +162,7 @@ export function collectExtensions<
   const ordered = map([...slots.values()], (slot) => {
     const items = gathered.get(slot.slot) ?? [];
 
-    const { order, findings } = slot.policy === "list"
-      ? orderListSlot({
-          slot: slot.slot,
-          stages: slot.stages,
-          edges: slot.edges,
-          items,
-          matches,
-        })
-      : { order: items, findings: [] };
+    const { order, findings } = orderSlot(slot, items, matches);
 
     return {
       ...slot,
@@ -159,14 +179,14 @@ export function collectExtensions<
     ...reading,
     ...contribution,
     ...misnamed,
-    ...map(refusals, ({ message }) => message),
+    ...map(stopping, ({ message }) => message),
     ...flatMap(ordered, (slot) => slot.findings),
   ];
 
   if (findings.length > 0) {
     throw new ExtensionsError(
       `Invalid extensions:\n${[...new Set(findings)].join("\n")}`,
-      refusals,
+      stopping,
     );
   }
 
