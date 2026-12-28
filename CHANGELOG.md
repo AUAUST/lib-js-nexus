@@ -1,5 +1,11 @@
 # @auaust/nexus
 
+## 0.0.3
+
+### Patch Changes
+
+- Add the `leavesOutRefused` option to `collectExtensions`, telling for each refused contribution or entry whether to go on without it, the registry's `findings` then stating it with the package to update (f27cf98bc)
+
 ## 0.0.2
 
 ### Patch Changes
