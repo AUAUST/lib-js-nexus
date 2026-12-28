@@ -162,3 +162,8 @@ entries:
     tried: a long heredoc script followed by a zsh word-splitting expansion
     stopped: the shell guard refused the whole command; resent it in POSIX sh
     created: 2026-12-28T17:01:03Z
+  - id: FR-8871dc
+    subject: unquoted glob in a Bash call
+    tried: grep and cat with an unquoted glob matching nothing
+    stopped: zsh aborted the command; the rest of the output was enough
+    created: 2026-12-28T17:02:04Z

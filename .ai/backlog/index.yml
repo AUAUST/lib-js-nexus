@@ -8,6 +8,8 @@ extensions:
   purpose: Collecting what extensions and packages contribute to a tool, and how slots are declared
   entries:
     - BL-83c533
+    - BL-a10e30
+    - BL-daaaf1
 options:
   purpose: Declaring a tool's options and reading them from the sources stating them
   entries:

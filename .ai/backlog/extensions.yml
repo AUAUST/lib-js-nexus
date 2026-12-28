@@ -9,3 +9,22 @@ entries:
     leads:
       - Contributions state theirs in `format`, seen 2026-12-27 in VersionedContribution.ts
     created: 2026-12-27T20:37:50Z
+  - id: BL-a10e30
+    title: Selecting an entry left out as refused says it does not exist, not that it was refused
+    sites:
+      - src/parts/extensions/apis/Registry.ts
+      - src/parts/extensions/utils/createSlotReads.ts
+    want: "`select` and `resolve` point to the refusal and the package to update"
+    leads:
+      - "By reading at f27cf98, 2026-12-28: `select` and `resolve` consult no refusal, which only `registry.findings` states"
+    created: 2026-12-28T17:02:03Z
+  - id: BL-daaaf1
+    title: A later form of `formerNames` in an entry that is read stops the load, even with `leavesOutRefused`
+    sites:
+      - src/parts/extensions/utils/readContributions.ts
+    why: "`formerNames` is nexus's own field, whose form no version states"
+    facts:
+      - "`readContributions` reports malformed `formerNames` of an entry read as a thrown text, whatever `leavesOutRefused` answers (src/parts/extensions/utils/readContributions.ts, f27cf98)"
+    related:
+      - BL-83c533
+    created: 2026-12-28T17:02:04Z
