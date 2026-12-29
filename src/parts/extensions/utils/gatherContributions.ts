@@ -10,6 +10,17 @@ import type {
   LabelledEntry,
 } from "#parts/extensions/types";
 
+function listUnmetRequirements(
+  { name, requires }: ExtensionShape,
+  registered: ReadonlySet<string>,
+): readonly string[] {
+  return (requires ?? [])
+    .filter((required) => !registered.has(required))
+    .map((required) => {
+      return `${name} requires ${required}, which is not registered${suggestName(required, [...registered])}`;
+    });
+}
+
 /**
  * Gathers what `extensions` contribute, by slot, in registration order, reporting
  * each slot none of them owns and each requirement not met.
@@ -27,13 +38,7 @@ export function gatherContributions<Extension extends ExtensionShape>(
   const items: (LabelledEntry<Extension> & { readonly slot: string })[] = [];
 
   for (const extension of extensions) {
-    for (const required of extension.requires ?? []) {
-      if (!names.has(required)) {
-        findings.push(
-          `${extension.name} requires ${required}, which is not registered${suggestName(required, [...names])}`,
-        );
-      }
-    }
+    findings.push(...listUnmetRequirements(extension, names));
 
     for (const [slot, contributed] of entries(readContributed(extension))) {
       if (!slots.has(slot)) {

@@ -1,60 +1,16 @@
 import { isPlainObject, isString } from "@auaust/toolkit";
-import { isArray, map } from "@auaust/toolkit/array";
-import { entries } from "@auaust/toolkit/object";
 
+import { createSlotContract } from "#parts/extensions/utils/createSlotContract.ts";
 import { describeContractError } from "#parts/extensions/utils/describeContractError.ts";
-import { resolveAcceptedRange, type Contract } from "#versions/contributions";
-import { firstVersion } from "#versions/contributions/constants";
-import {
-  resolveForm,
-  resolveFormerForm,
-  type Form,
-  type FormSource,
-} from "#versions/forms";
+import { resolveAcceptedRange } from "#versions/contributions";
+import { resolveForm, type FormSource } from "#versions/forms";
 import type {
   BucketSlotDeclaration,
   DeclaredSlot,
-  EntryShape,
   ExtensionShape,
-  ListSlotDeclaration,
+  HookSlotDeclaration,
   SlotDeclaration,
 } from "#parts/extensions/types";
-
-function isNameList(value: unknown): boolean {
-  return isArray(value) && value.every((name) => isString(name));
-}
-
-/**
- * Reads the entries of a slot stating no form, checking what the registry reads.
- */
-const entryForm: Form<EntryShape> = {
-  read(value) {
-    if (!isPlainObject(value)) {
-      return { issues: [{ message: "it is no object" }] };
-    }
-
-    const { name, stage, reads, produces }: Record<string, unknown> = value;
-
-    const issues = [
-      ...entries({ name, stage })
-        .filter(([, stated]) => {
-          return stated != null && !isString(stated);
-        })
-        .map(([field]) => {
-          return { message: "it is no text", path: [field] };
-        }),
-      ...entries({ reads, produces })
-        .filter(([, stated]) => {
-          return stated != null && !isNameList(stated);
-        })
-        .map(([field]) => {
-          return { message: "it is no list of names", path: [field] };
-        }),
-    ];
-
-    return issues.length === 0 ? { value } : { issues };
-  },
-};
 
 type Opening<Extension extends ExtensionShape = ExtensionShape> = Pick<
   DeclaredSlot<Extension>,
@@ -90,28 +46,6 @@ function readOpening<Extension extends ExtensionShape>(
   };
 }
 
-function createContract(
-  { slot, owner, package: contractOwner }: Opening,
-  {
-    version = firstVersion,
-    entry,
-    former = [],
-  }: ListSlotDeclaration<unknown> | BucketSlotDeclaration<unknown>,
-): Contract<EntryShape> {
-  return {
-    place: slot,
-    owner: contractOwner ?? owner.package ?? { name: owner.name },
-    version,
-    // @debt a declaration read here has lost its entry type, so its form is cast back to give entries
-    current: entry === undefined
-      ? entryForm
-      : (resolveForm(entry) as Form<EntryShape>),
-    former: map(former, (stated) => {
-      return resolveFormerForm(stated.entry, (value) => stated.upgrade(value));
-    }),
-  };
-}
-
 type Reader = Pick<DeclaredSlot<unknown>, "contract" | "validator">;
 
 function readUnversioned(entry: FormSource<unknown> | undefined): Reader {
@@ -123,10 +57,10 @@ function readUnversioned(entry: FormSource<unknown> | undefined): Reader {
 
 function readVersions(
   opening: Opening,
-  declaration: Parameters<typeof createContract>[1],
+  declaration: Parameters<typeof createSlotContract>[1],
   findings: string[],
 ): Reader {
-  const contract = createContract(opening, declaration);
+  const contract = createSlotContract(opening, declaration);
 
   try {
     resolveAcceptedRange(contract);
@@ -135,6 +69,37 @@ function readVersions(
   }
 
   return { contract, validator: undefined };
+}
+
+/**
+ * Reports what a hook or bucket slot declares that its kind cannot take.
+ */
+function checkUnlistedSlot(
+  slot: string,
+  owner: ExtensionShape,
+  declaration: BucketSlotDeclaration<unknown> | HookSlotDeclaration<unknown>,
+  findings: string[],
+): void {
+  if (
+    "stages" in declaration ||
+    "edges" in declaration ||
+    "nameScope" in declaration ||
+    "loadedNames" in declaration ||
+    "packages" in declaration
+  ) {
+    findings.push(
+      `Slot "${slot}" of ${owner.name} declares stages, edges, a name scope, loaded names or packages, which only a list slot can`,
+    );
+  }
+
+  if (
+    declaration.kind === "hook" &&
+    ("version" in declaration || "former" in declaration)
+  ) {
+    findings.push(
+      `Slot "${slot}" of ${owner.name} declares a version or former forms, which a hook's functions cannot carry`,
+    );
+  }
 }
 
 /**
@@ -158,26 +123,7 @@ export function readSlot<Extension extends ExtensionShape>(
   const opening = readOpening(slot, owner, declaration, findings);
 
   if (declaration.kind === "hook" || declaration.kind === "bucket") {
-    if (
-      "stages" in declaration ||
-      "edges" in declaration ||
-      "nameScope" in declaration ||
-      "loadedNames" in declaration ||
-      "packages" in declaration
-    ) {
-      findings.push(
-        `Slot "${slot}" of ${owner.name} declares stages, edges, a name scope, loaded names or packages, which only a list slot can`,
-      );
-    }
-
-    if (
-      declaration.kind === "hook" &&
-      ("version" in declaration || "former" in declaration)
-    ) {
-      findings.push(
-        `Slot "${slot}" of ${owner.name} declares a version or former forms, which a hook's functions cannot carry`,
-      );
-    }
+    checkUnlistedSlot(slot, owner, declaration, findings);
 
     return {
       ...opening,

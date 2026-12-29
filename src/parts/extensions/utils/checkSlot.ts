@@ -18,24 +18,12 @@ function listStages(stages: readonly string[] | undefined): string {
     : stages.join(", ");
 }
 
-function checkEntry<Extension extends ExtensionShape>(
-  { slot, policy, stages, edges }: DeclaredSlot<Extension>,
+function checkEdges<Extension extends ExtensionShape>(
+  { slot, edges }: DeclaredSlot<Extension>,
   { contribution: { entry }, label }: LabelledEntry<Extension>,
   kinds: OwnedKinds<Extension>,
   findings: string[],
 ): void {
-  if (entry.stage == null) {
-    if (stages !== undefined) {
-      findings.push(
-        `${label} in slot "${slot}" names no stage: ${listStages(stages)}`,
-      );
-    }
-  } else if (stages?.includes(entry.stage) !== true) {
-    findings.push(
-      `${label} in slot "${slot}" names stage "${entry.stage}", not one of: ${listStages(stages)}`,
-    );
-  }
-
   if (edges === false) {
     if (entry.reads != null || entry.produces != null) {
       findings.push(
@@ -57,6 +45,34 @@ function checkEntry<Extension extends ExtensionShape>(
       }
     }
   }
+}
+
+function checkEntry<Extension extends ExtensionShape>(
+  declared: DeclaredSlot<Extension>,
+  item: LabelledEntry<Extension>,
+  kinds: OwnedKinds<Extension>,
+  findings: string[],
+): void {
+  const { slot, policy, stages } = declared;
+
+  const {
+    contribution: { entry },
+    label,
+  } = item;
+
+  if (entry.stage == null) {
+    if (stages !== undefined) {
+      findings.push(
+        `${label} in slot "${slot}" names no stage: ${listStages(stages)}`,
+      );
+    }
+  } else if (stages?.includes(entry.stage) !== true) {
+    findings.push(
+      `${label} in slot "${slot}" names stage "${entry.stage}", not one of: ${listStages(stages)}`,
+    );
+  }
+
+  checkEdges(declared, item, kinds, findings);
 
   if (policy === "bucket" && entry.name == null) {
     findings.push(

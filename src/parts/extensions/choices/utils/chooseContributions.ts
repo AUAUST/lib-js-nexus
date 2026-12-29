@@ -3,10 +3,11 @@ import { flatMap, isNonEmptyArray, map } from "@auaust/toolkit/array";
 import { entries, keys, mapValues } from "@auaust/toolkit/object";
 
 import { everyName } from "#parts/extensions/choices/constants";
+import { checkEntryName } from "#parts/extensions/choices/utils/checkEntryName.ts";
+import { listEntryKeys } from "#parts/extensions/choices/utils/listEntryKeys.ts";
 import { readChoice } from "#parts/extensions/choices/utils/readChoice.ts";
 import { refusesSlot } from "#parts/extensions/choices/utils/refusesSlot.ts";
 import {
-  findClosestEntry,
   findNamedEntries,
   readEntryNames,
   type EntryNames,
@@ -17,7 +18,6 @@ import { readContributed } from "#parts/extensions/utils/readContributed.ts";
 import { registerEntry } from "#parts/extensions/utils/registerEntry.ts";
 import {
   createRenamedFinding,
-  formatSuggestion,
   suggestName,
   type RenamedFinding,
 } from "#versions/names";
@@ -100,27 +100,6 @@ function listOffered(
 }
 
 /**
- * What a choice covering the entries `covered` may call one of them, the most
- * precise first; a former name another now holds is no longer its own.
- */
-function listKeys(
-  names: EntryNames | undefined,
-  covered: readonly EntryNames[] = [],
-): readonly string[] {
-  if (names === undefined) {
-    return [];
-  }
-
-  const former = flatMap(names.former, ({ full, name }) => [full, name]);
-
-  return [
-    names.full,
-    names.name,
-    ...former.filter((key) => findNamedEntries(covered, key).includes(names)),
-  ];
-}
-
-/**
  * The slots refusing something of `extensions`, in which a name may look absent.
  */
 function listRefusedSlots(
@@ -134,32 +113,6 @@ function listRefusedSlots(
       return names.has(source) ? [place] : [];
     }),
   );
-}
-
-function checkEntryName(
-  key: string,
-  slots: readonly (readonly EntryNames[])[],
-): string | undefined {
-  const matching = map(slots, (names) => findNamedEntries(names, key));
-
-  if (!matching.some((names) => isNonEmptyArray(names))) {
-    const known = flatMap(slots, (names) => names);
-    const closest = findClosestEntry(key, known);
-
-    return `no entry has that name; entries: ${formatNames(
-      map(known, ({ full }) => {
-        return full;
-      }),
-    )}${formatSuggestion(closest)}`;
-  }
-
-  for (const names of matching) {
-    const candidates = new Set(map(names, ({ full }) => full));
-
-    if (candidates.size > 1) {
-      return `several entries have that name; write one of: ${formatNames([...candidates])}`;
-    }
-  }
 }
 
 function listRenamed(
@@ -398,8 +351,8 @@ export function chooseContributions<Extension extends ExtensionShape>(
       (contributed, slot) => {
         return contributed.filter((entry) => {
           const names = readNames(slot, entry);
-          const ownKeys = listKeys(names, offered.get(slot));
-          const sharedKeys = listKeys(names, offeredByAll.get(slot));
+          const ownKeys = listEntryKeys(names, offered.get(slot));
+          const sharedKeys = listEntryKeys(names, offeredByAll.get(slot));
 
           const taken = loadedSlots.has(slot)
             ? !refusesSlot([own, shared], slot)

@@ -1,15 +1,10 @@
-import {
-  isArray,
-  isBoolean,
-  isNumber,
-  isPlainObject,
-  isString,
-} from "@auaust/toolkit";
+import { isBoolean, isPlainObject } from "@auaust/toolkit";
 import { flatMap } from "@auaust/toolkit/array";
-import { entries, keys } from "@auaust/toolkit/object";
+import { keys } from "@auaust/toolkit/object";
 
-import { listSlotDeclarations } from "#parts/extensions/utils/listSlotDeclarations.ts";
+import { listOpenedSlots } from "#parts/extensions/utils/listOpenedSlots.ts";
 import { loadLazy } from "#parts/extensions/utils/loadLazy.ts";
+import { readPayload } from "#parts/extensions/utils/readPayload.ts";
 import type {
   EntryShape,
   ExtensionShape,
@@ -18,47 +13,6 @@ import type {
   PackageSource,
 } from "#parts/extensions/types";
 import type { Contribution } from "#versions/contributions";
-
-function findNonData(value: unknown, path = ""): string | undefined {
-  if (value == null || isString(value) || isBoolean(value) || isNumber(value)) {
-    return;
-  }
-
-  if (!isArray(value) && !isPlainObject(value)) {
-    return path;
-  }
-
-  for (const [key, nested] of entries(value)) {
-    const found = findNonData(nested, path === "" ? key : `${path}.${key}`);
-
-    if (found !== undefined) {
-      return found;
-    }
-  }
-}
-
-function readPayload(
-  stated: unknown,
-  label: string,
-  findings: string[],
-): Contribution<EntryShape> {
-  if (!isArray(stated) && !isPlainObject(stated)) {
-    findings.push(
-      `${label} must be a list, or an object stating a version and \`entries\``,
-    );
-
-    return [];
-  }
-
-  const invalid = findNonData(stated);
-
-  if (invalid !== undefined) {
-    findings.push(`${label} holds "${invalid}", which is not plain data`);
-  }
-
-  // @debt a payload is only known to be plain data until its slot reads it, so its type is asserted
-  return stated as Contribution<EntryShape>;
-}
 
 function listKnownKeys(
   opening: readonly PackageSource[],
@@ -189,22 +143,7 @@ export async function loadPackageContributions(
     locate(path: string): Promise<ModuleEntry | undefined>;
   },
 ): Promise<Pick<ListedPackage, "contributes" | "flags" | "unread">> {
-  const opened = flatMap(
-    listSlotDeclarations(extensions),
-    ([slot, declaration]) => {
-      return "packages" in declaration && declaration.packages !== undefined
-        ? [
-            {
-              slot,
-              formerNames: declaration.formerNames ?? [],
-              ...declaration.packages,
-            },
-          ]
-        : [];
-    },
-  );
-
-  const sources = Map.groupBy(opened, ({ path }) => path);
+  const sources = Map.groupBy(listOpenedSlots(extensions), ({ path }) => path);
 
   const contributes: Record<string, Contribution<EntryShape>> = {};
   const unread: string[] = [];
@@ -222,13 +161,13 @@ export async function loadPackageContributions(
 
     offered = true;
 
-    for (const { slot, key } of opening) {
-      if (key === undefined) {
-        contributes[slot] = [located];
-      }
+    const modules = opening.filter(({ key }) => key === undefined);
+
+    for (const { slot } of modules) {
+      contributes[slot] = [located];
     }
 
-    if (opening.every(({ key }) => key === undefined)) {
+    if (modules.length === opening.length) {
       continue;
     }
 
