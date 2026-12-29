@@ -89,8 +89,8 @@
     "leven": "^4.1.0"
   },
   "devDependencies": {
-    "@auaust/engrenage": "^0.35.0",
-    "@auaust/metalbrain": "^0.3.0",
+    "@auaust/engrenage": "^0.39.0",
+    "@auaust/metalbrain": "^0.6.5",
     "@auaust/toolkit": "^0.11.0",
     "@changesets/cli": "^3.0.0",
     "@types/node": "^24.0.0",

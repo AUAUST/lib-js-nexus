@@ -32,3 +32,8 @@ entries:
     happened: offered and drafted body edits of a metalbrain issue from nexus; the draft check refused
     expected: state only symptoms and outcomes, as a comment
     created: 2026-12-27T21:06:59Z
+  - id: IL-c280b8
+    subject: cd outside a subshell
+    happened: a read command chained after cd moved the session directory
+    expected: absolute or root-relative paths, without cd
+    created: 2026-12-29T17:49:37Z
